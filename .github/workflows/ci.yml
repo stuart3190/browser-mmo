@@ -25,7 +25,7 @@ jobs:
           POSTGRES_DB: mmo_test
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U mmo" --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd "pg_isready -U mmo -d mmo_test" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       NODE_ENV: test
       DATABASE_URL: postgres://mmo:mmo@localhost:5432/mmo_ci_unused
@@ -43,7 +43,16 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm test:integration
-      - run: pnpm exec tsx scripts/backup-restore-test.ts
+      - name: Exercise backup and restore with PostgreSQL 16 tools
+        run: |
+          if ! test -x /usr/lib/postgresql/16/bin/pg_restore; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends postgresql-client-16
+          fi
+          export PATH="/usr/lib/postgresql/16/bin:$PATH"
+          pg_dump --version | grep 'PostgreSQL) 16[.]'
+          pg_restore --version | grep 'PostgreSQL) 16[.]'
+          pnpm exec tsx scripts/backup-restore-test.ts
       - run: pnpm assets:check
       - run: pnpm build
         env:

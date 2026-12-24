@@ -846,7 +846,10 @@ systems added; external follow-ups remain separate from development and merge ga
 
 ### External follow-ups (not development or merge gates)
 
-1. **Hosted CI visibility remains an external follow-up.** The actual workflow is now installed; no manual copy or credential-scope fix is required. Open the repository's Actions page and confirm the latest run is green. The available CLI credential is reported invalid and the private Actions endpoint returns HTTP 404; SSH push does not establish CI success. CI now builds with NODE_ENV=production and rejects development/debug artifacts.
+1. **Hosted checks are accessible through the GitHub integration.** The first Bell Roads run passed
+   the integration suites but its restore failed when a newer client emitted a setting unknown to
+   PostgreSQL 16. CI now selects version 16 backup tools for its version 16 service. A subsequent
+   browser assertion uses the browser global explicitly so the Node script also passes ESLint.
 2. **Capacity is not certified.** No measured size maintained 20 Hz on this shared VM. Five is the default connection ceiling; larger zero-error runs do not prove capacity. The latest restricted-role production-mode combat/economy run was 19.44 Hz / p95 RTT 152 ms with 100 skipped slots in 180 s. Earlier corrected runs failed at one and five players too; higher stages were intentionally stopped. Kernel timer-only tracing measured 55.5 ms p99 run-queue delay. Repeat on stable intended hosting with combat/economy traffic and explicit headroom before invitations; no safe cap is certified.
 3. **Physical phone/GPU acceptance remains unverified.** Software-rendered desktop/phone viewports had poor frame times. Real iOS Safari/Android Chrome, touch conflicts, WebGPU fallback, cellular startup, thermal and battery tests remain required.
 4. **Public development preview is now deployed.** DNS/TLS, password login and persistent supervision work at brokenodyssey.com on an isolated DB. Scheduled encrypted off-host backups, alert delivery and production launch qualification remain follow-ups. Deployment dumps are local recovery copies, not an off-host backup service. Reconcile bans/credential changes newer than a restored backup before reopening ingress.
@@ -1460,3 +1463,9 @@ This entry supersedes earlier Greenvale-only scope and placeholder descriptions.
       tests. No backend or catalogue changes after 1ac821b.
 - [ ] Hardware and load testing and campaign pacing remain the next priorities. The earlier
       unmerged branch and its alternative storyline are preserved separately.
+
+### 2026-12-24 preview delivery and CI
+
+The 21ecccc client release loaded all 25 preview zones with the same two characters, 45 items
+and four quest completions. The CI follow-up changes the release check and runner setup only.
+The deployed game code and database migrations are unchanged.

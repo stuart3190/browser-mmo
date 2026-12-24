@@ -74,7 +74,7 @@ assert.match(expected, /^[a-f0-9]{40}$/);
       await p.locator('.bell-event button[aria-label^=Show]').first().click();
       await p.locator('.atlas-chart-surface[data-map-zone]').waitFor();
       await p.waitForFunction(() => {
-        const pin = document.querySelector('.atlas-pin[aria-pressed=true]');
+        const pin = globalThis.document.querySelector('.atlas-pin[aria-pressed=true]');
         const area = pin?.closest('.window-body');
         if (!pin || !area) return false;
         const r = pin.getBoundingClientRect();
