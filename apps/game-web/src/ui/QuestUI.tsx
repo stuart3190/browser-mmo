@@ -4,6 +4,8 @@ import type { QuestView } from '@mmo/schemas';
 import { formatCurrency } from '@mmo/ui';
 import { useGame } from './context';
 import { questGiverZone, storyQuest } from '../state/quest-navigation';
+import { EquipmentPreview } from './EquipmentPreview';
+import { ItemGlyph } from './ItemGlyph';
 import { QuestMap } from './QuestMap';
 import { Tabs, Window } from './Window';
 
@@ -34,7 +36,25 @@ function Rewards({ quest }: { quest: QuestView }) {
     const t = gameData.itemTemplates.get(i.itemTemplateId);
     parts.push(i.quantity > 1 ? `${t?.name ?? i.itemTemplateId} ×${i.quantity}` : (t?.name ?? ''));
   }
-  return <p className="quest-rewards small">Rewards: {parts.join(' · ')}</p>;
+  return (
+    <div className="quest-rewards small">
+      <p>Rewards · {parts.join(' · ')}</p>
+      {quest.rewards.items.map((i) => {
+        const template = gameData.itemTemplates.get(i.itemTemplateId);
+        return template?.equipment ? (
+          <details className="reward-preview" key={template.id} data-reward={template.id}>
+            <summary>
+              <span className="reward-glyph">
+                <ItemGlyph template={template} />
+              </span>
+              Inspect {template.name}
+            </summary>
+            <EquipmentPreview template={template} testPrefix="reward" />
+          </details>
+        ) : null;
+      })}
+    </div>
+  );
 }
 
 function returnTo(quest: QuestView, npcName: (id: string) => string | undefined): string {

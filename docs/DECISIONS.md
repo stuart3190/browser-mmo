@@ -1195,3 +1195,12 @@ The server remains the authority for movement, picking range and combat. The new
 is original artwork, separate from real-time 3D geometry. No external model or texture service
 is required by the client. Browser automation uses local disposable users or the reserved
 development preview account. The five-connection ceiling stays in place pending host tests.
+
+## 2026-12-24 — Atlas, controls and compatible scenery
+
+The older shippable-completion branch at 862d1ea and The Bell Roads both allocate migration
+numbers for different schemas. Preserve that checkout and its work in progress. Adapt its client
+art, map and controls on the published history. The old story, database and audio remain separate.
+The atlas reads the existing catalogue and feeds the same travel guidance as the quest compass.
+The remedy shortcut delegates to the same server command as inventory use. Only server responses
+can consume stock or confirm cooldowns. Zoom and camera reset are local view changes.

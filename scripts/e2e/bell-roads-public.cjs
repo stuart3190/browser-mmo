@@ -60,14 +60,32 @@ assert.match(expected, /^[a-f0-9]{40}$/);
       if (await p.locator('[data-testid=continue-browser]').isVisible())
         await p.locator('[data-testid=continue-browser]').click();
       await p.locator('[data-testid=player-hp]').waitFor();
+      await p.locator('.compass-reset').click();
       await p.locator('[data-open=quests]').click();
+      await p.getByRole('tab', { name: 'Offers', exact: true }).click();
       await p.getByRole('tab', { name: 'Map', exact: true }).click();
       await p.locator('[data-chapter]').first().waitFor({ state: 'attached' });
       assert.equal(await p.locator('[data-chapter]').count(), 86);
       await p.keyboard.press('Escape');
       await p.locator('[data-open=world]').click();
+      await p.getByLabel('Zoom map in').click();
+      await p.getByLabel('Zoom map out').click();
       await p.locator('.bell-event summary').click();
-      assert.ok((await p.locator('.bell-event button').count()) > 0);
+      await p.locator('.bell-event button[aria-label^=Show]').first().click();
+      await p.locator('.atlas-chart-surface[data-map-zone]').waitFor();
+      await p.waitForFunction(() => {
+        const pin = document.querySelector('.atlas-pin[aria-pressed=true]');
+        const area = pin?.closest('.window-body');
+        if (!pin || !area) return false;
+        const r = pin.getBoundingClientRect();
+        const b = area.getBoundingClientRect();
+        return r.top >= b.top && r.bottom <= b.bottom;
+      });
+      assert.ok(
+        await p
+          .locator('.window-world .window-body')
+          .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      );
       await p.keyboard.press('Escape');
       await p.locator('[data-open=inventory]').click();
       await p.getByRole('tab', { name: 'Trade', exact: true }).click();
@@ -85,7 +103,7 @@ assert.match(expected, /^[a-f0-9]{40}$/);
         'PASS',
         width,
         height,
-        'reserved login, class list, real zone/inventory/systems snapshots, 86 quests, bell event, offers, Guild, no debug or errors',
+        'reserved login, class list, real zone/inventory/systems snapshots, camera reset, 86 quests, atlas zoom, bell map, offers, Guild, no debug or errors',
       );
     }
   } finally {

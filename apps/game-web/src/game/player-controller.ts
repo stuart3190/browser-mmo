@@ -83,6 +83,15 @@ export class PlayerController {
     this.analog.clear();
   }
 
+  resetCamera(): void {
+    this.camera.inertialAlphaOffset = 0;
+    this.camera.inertialBetaOffset = 0;
+    this.camera.inertialRadiusOffset = 0;
+    this.camera.alpha = -Math.PI / 2;
+    this.camera.beta = Math.PI / 3;
+    this.camera.radius = 21;
+  }
+
   get position(): Vector3 {
     return this.mesh.position;
   }

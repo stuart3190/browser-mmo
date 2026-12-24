@@ -7,6 +7,7 @@ import {
   BELL_WINDOW_MS,
   worldConditions,
 } from '@mmo/game-data';
+import { AtlasMap } from './AtlasMap';
 import { Window } from './Window';
 import { useGame } from './context';
 
@@ -19,13 +20,20 @@ export function WorldWindow() {
       r.zoneId === zoneId || (zoneId === world.enclave.zoneId && r.id === world.enclave.regionId),
   );
   const [regionId, setRegion] = useState(current?.id ?? '');
+  const [focus, setFocus] = useState<{ id: string; click: number } | null>(null);
   const [, refresh] = useState(0);
   useEffect(() => {
-    if (!state.open.has('world')) return;
+    if (!state.open.has('world')) {
+      setFocus(null);
+      return;
+    }
     const timer = setInterval(() => refresh((n) => n + 1), 500);
     return () => clearInterval(timer);
   }, [state.open.has('world')]);
-  useEffect(() => setRegion(current?.id ?? ''), [current?.id]);
+  useEffect(() => {
+    setRegion(current?.id ?? '');
+    setFocus(null);
+  }, [current?.id, zoneId]);
   if (!world || !state.open.has('world')) return null;
   const region = world.regions.find((r) => r.id === regionId) ?? current;
   const pos = controls.position();
@@ -40,6 +48,14 @@ export function WorldWindow() {
     (state.worldDestinationId
       ? worldDestination(world, state.worldDestinationId, zoneId, pos)?.passage?.travel.id
       : questDestination(gameData, state.quests, state.trackedQuestId, zoneId, pos)?.travelId);
+  const focused = world.locations.find((l) => l.id === focus?.id && l.regionId === region?.id);
+  const ringing = new Set(active.map((d) => d.locationId));
+  const show = (id: string) => {
+    const target = world.locations.find((l) => l.id === id);
+    if (!target) return;
+    setRegion(target.regionId);
+    setFocus((prev) => ({ id, click: (prev?.click ?? 0) + 1 }));
+  };
   const guide = (id: string) =>
     state.update((s) => {
       s.worldDestinationId = id;
@@ -58,7 +74,10 @@ export function WorldWindow() {
         <select
           aria-label="Atlas region"
           value={region?.id ?? ''}
-          onChange={(e) => setRegion(e.target.value)}
+          onChange={(e) => {
+            setFocus(null);
+            setRegion(e.target.value);
+          }}
         >
           {world.landmasses.map((l) => (
             <optgroup key={l.id} label={l.name}>
@@ -73,9 +92,18 @@ export function WorldWindow() {
           ))}
         </select>
       </label>
-      <p className="small">
-        {region?.transitionIntent} Level bands are guidance, not travel locks.
-      </p>
+      <p className="small">{region?.transitionIntent} Level bands suggest when to visit.</p>
+      {region && (
+        <AtlasMap
+          key={region.id + '-' + (focus?.click ?? 0)}
+          places={world.locations.filter((l) => l.regionId === region.id)}
+          initialZone={focused?.zoneId ?? (current?.id === region.id ? zoneId : region.zoneId)}
+          guide={guide}
+          focusId={focused?.id}
+          ringing={ringing}
+          departure={world.travel.find((t) => t.id === recommended)?.fromLocationId}
+        />
+      )}
       {active.length > 0 && (
         <details className="bell-event">
           <summary>Ringing bells · +50% guardian XP · {remaining} min</summary>
@@ -91,6 +119,9 @@ export function WorldWindow() {
                   Level {d.recommendedLevel} · {gameData.enemies.get(d.enemyIds[0]!)?.name}
                 </small>
               </span>
+              <button aria-label={'Show ' + d.name + ' on map'} onClick={() => show(d.locationId)}>
+                Map
+              </button>
               <button onClick={() => guide(d.locationId)}>Guide</button>
             </div>
           ))}
@@ -98,8 +129,8 @@ export function WorldWindow() {
       )}
       <h3>Departures in this zone</h3>
       <p className="small">
-        Stand within 5 m of the named node. Travel leaves zone parties; health, cooldowns, equipment
-        and progress are preserved.
+        Stand within 5 m of the named node. Travel leaves your zone party and preserves health,
+        cooldowns, equipment and progress.
       </p>
       {world.travel
         .filter(
@@ -171,6 +202,9 @@ export function WorldWindow() {
                     </small>
                   ))}
               </span>
+              <button aria-label={'Show ' + l.name + ' on map'} onClick={() => show(l.id)}>
+                Map
+              </button>
               <button data-guide-location={l.id} onClick={() => guide(l.id)}>
                 Guide
               </button>

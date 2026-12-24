@@ -1440,3 +1440,23 @@ This entry supersedes earlier Greenvale-only scope and placeholder descriptions.
   test runner. The journal test selects Active explicitly after viewing Map.
 - The published predecessor had 25 saved zones at the supported catalogue revision. This release
   continues to use the standard development-only deployment, password guard and local backup step.
+
+### 2026-12-24 preview and final client pass
+
+- [x] Codex verified the development preview at 1ac821b. The deployment preserved two characters,
+      45 item records, four completed quests and all 25 zone saves. Both services were ready.
+      Reserved preview account checks at 1200×760 and emulated 390×844 covered login, class list,
+      world snapshots, all 86 journal entries, the bell event, offers and guild tabs.
+- [x] Browser and unit checks covered the regional map, zoom and reset, labelled places,
+      discovery, guardian focus, departure guidance and selections. The scenery test loaded
+      ports, woodland and coastal areas and checked disposal on travel. Verified glyph layouts
+      for 57 items and ten abilities. Reward inspection shows class limits and stat ranges.
+- [x] In a disposable browser session a wounded Warrior used H. One request reduced two remedies
+      to one and health increased. Pressing H again showed the server cooldown and left one remedy.
+      The server supplies no remaining-time display. No live customer inventory was used.
+- [x] A 390-pixel desktop resize exposed combat controls covering the Offers tab. After the fix
+      the same user opened Offers, inspected the reward summary and had no horizontal atlas overflow.
+      The final web pass added nine unit tests, bringing the total to 262 unit and 191 integration
+      tests. No backend or catalogue changes after 1ac821b.
+- [ ] Hardware and load testing and campaign pacing remain the next priorities. The earlier
+      unmerged branch and its alternative storyline are preserved separately.

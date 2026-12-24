@@ -55,7 +55,7 @@ export function FirstSteps() {
           : !weapon && state.character.classId === 'class.warrior'
             ? sword
               ? 'Open your Bag, select the Iron Longsword, then Equip. Find Elder Maren by the village square.'
-              : 'Take the Iron Longsword at the Old Armoury, just east of your arrival point. Approach it and choose Take (E on desktop).'
+              : 'First, head east to the Old Armoury and take the Iron Longsword (E on desktop). Equip it from your Bag, then follow the gold arrow to Elder Maren.'
             : 'Speak to Elder Maren by the village square. Follow the north road to the wolf dens when you are ready.'}
       </p>
       {!completed && sword && !weapon && (

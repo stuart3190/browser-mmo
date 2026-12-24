@@ -39,6 +39,19 @@ it('streams bounded chunks, unloads distant ground/labels, and cleans up repeate
       expect(scene.getMeshByName(`ground_${zoneId}|4,6`)).toBeNull();
       expect(scene.meshes.length).toBeLessThan(100);
     }
+    const catalog = getGameData().raw.worldCatalog!;
+    const port = catalog.locations.find((l) => l.kind === 'port')!;
+    view.loadZone(port.zoneId);
+    view.update(port.position);
+    expect(scene.meshes.some((m) => m.name.startsWith('static_' + port.id + '_'))).toBe(true);
+    for (const zone of ['zone.aurelian.amber_coast', 'zone.aurelian.elderwood']) {
+      const ruin = catalog.locations.find((l) => l.zoneId === zone && l.id.endsWith('.cave'))!;
+      view.loadZone(zone);
+      view.update(ruin.position);
+      expect(scene.meshes.some((m) => m.name.includes('survey') && m.name.includes(ruin.id))).toBe(
+        true,
+      );
+    }
     view.dispose();
     expect(scene.meshes).toHaveLength(0);
     expect(scene.materials).toHaveLength(1);

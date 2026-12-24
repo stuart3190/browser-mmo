@@ -115,6 +115,7 @@ export async function startGame(args: {
       travel: (travelId) => net.send('world.travel', { travelId }),
       interact,
       targetNearest,
+      resetCamera: () => player?.resetCamera(),
       zoneId: () => zoneId,
       position: () =>
         player
@@ -166,6 +167,7 @@ export async function startGame(args: {
   net.onStatus((status, info) => {
     state.update((s) => {
       s.connection = status;
+      if (status !== 'open') s.remedyPendingSeq = null;
       s.reconnects = net.reconnects;
     });
     if (status === 'reconnecting')
@@ -174,6 +176,7 @@ export async function startGame(args: {
       state.addLog(`Disconnected: ${info.reason || info.code}`, 'error');
   });
   net.on('error', (m) => {
+    if (m.ack === state.remedyPendingSeq) state.update((s) => (s.remedyPendingSeq = null));
     state.addLog(`${m.d.code}: ${m.d.message}`, 'error');
     if (m.ack !== undefined) state.toast(m.d.message, 'error');
   });
@@ -494,6 +497,8 @@ export async function startGame(args: {
     );
   net.on('inventory.snapshot', (m) => {
     state.items.replaceAll(m.d.items);
+    // Successful consumable.use sends a full inventory snapshot, with no separate success ack.
+    if (state.remedyPendingSeq !== null) state.update((s) => (s.remedyPendingSeq = null));
     updateWeapon();
   });
   net.on('inventory.updated', (m) => {
@@ -704,6 +709,9 @@ function exposeDebug(
     get position() {
       const p = player();
       return p ? { x: p.position.x, z: p.position.z } : null;
+    },
+    get cameraRadius() {
+      return player()?.camera.radius ?? null;
     },
     /** Orbit camera yaw (changes when the view is dragged). */
     get cameraAlpha() {

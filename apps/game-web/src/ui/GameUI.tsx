@@ -15,6 +15,7 @@ import { ItemTooltip } from './ItemTooltip';
 import { SocialWindow } from './SocialWindow';
 import { PartyPanel, PartySummary } from './PartyUI';
 import { FirstSteps } from './FirstSteps';
+import { QuickRemedy } from './QuickRemedy';
 import { AbilityBar } from './AbilityBar';
 import { WorldWindow } from './WorldWindow';
 import { Minimap } from './Minimap';
@@ -42,7 +43,7 @@ export function mountGameUi(root: HTMLElement, deps: UiDeps): void {
 }
 
 function GameUI() {
-  const { state, combat, gameData, controls } = useGame();
+  const { state, combat, gameData, controls, quests } = useGame();
   const touch = useTouchControls();
   const partyOpen = state.open.has('party') || state.open.has('social');
   useEffect(() => {
@@ -71,6 +72,10 @@ function GameUI() {
         });
         return;
       }
+      if (e.code === 'KeyH' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        quests.useRemedy();
+        return;
+      }
       if (e.code === 'KeyF') {
         combat.toggleAttack();
         return;
@@ -86,7 +91,7 @@ function GameUI() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [state, combat, gameData]);
+  }, [state, combat, gameData, quests]);
 
   return (
     <div className={touch ? 'ui-root touch' : 'ui-root'}>
@@ -104,10 +109,13 @@ function GameUI() {
       <details className="controls-help panel">
         <summary>Controls</summary>
         <p>
-          WASD to move · drag the view to orbit · scroll to zoom. Travel 50% faster across the open
-          regions outside combat.
+          WASD to move · drag the view to orbit · scroll to zoom. Click the minimap to reset the
+          camera. Travel 50% faster across the open regions outside combat.
         </p>
-        <p>Click a creature or press Tab to target. F toggles attack; 1–3 use abilities.</p>
+        <p>
+          Click a creature or press Tab to target. F toggles attack; 1–3 use abilities. Press H to
+          drink a remedy.
+        </p>
         <p>E to talk or pick up · B for Bag · C for gear · J for quests · Escape to close.</p>
         <p>On touch: left stick to move, drag the world to look, tap a target and use Attack.</p>
       </details>
@@ -125,6 +133,7 @@ function GameUI() {
       <DialoguePanel />
       <ItemDetails />
       <HoverTooltip />
+      <QuickRemedy />
       {!touch && <AbilityBar />}
       {touch && <TouchControls />}
       <ActionBar />
@@ -214,7 +223,7 @@ function ActionBar() {
   const touch = useTouchControls();
   const { state, combat } = useGame();
   const t = state.targetInfo();
-  const btn = (id: WindowId, label: string, key: string) => (
+  const btn = (id: WindowId, label: React.ReactNode, key: string) => (
     <button
       className={state.open.has(id) ? 'action active' : 'action'}
       onClick={() => state.toggle(id)}
@@ -227,7 +236,18 @@ function ActionBar() {
   );
   return (
     <nav className="action-bar" aria-label="Game menus">
-      {btn('character', touch ? 'Hero' : 'Character', 'C')}
+      {btn(
+        'character',
+        touch ? (
+          'Hero'
+        ) : (
+          <>
+            <span className="hero-full">Character</span>
+            <span className="hero-short">Hero</span>
+          </>
+        ),
+        'C',
+      )}
       {btn('inventory', 'Bag', 'B')}
       {btn('bank', 'Bank', 'V')}
 

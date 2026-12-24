@@ -224,7 +224,14 @@ export function Minimap() {
         </button>
       )}
       <div className="minimap" data-testid="minimap">
-        <canvas ref={canvas} aria-label="Minimap" />
+        <button
+          className="compass-reset"
+          aria-label="Reset camera facing north"
+          title="Reset view and zoom"
+          onClick={() => controls.resetCamera()}
+        >
+          <canvas ref={canvas} aria-label="Minimap" />
+        </button>
         <div className="minimap-label" data-testid="minimap-area">
           {near}
         </div>

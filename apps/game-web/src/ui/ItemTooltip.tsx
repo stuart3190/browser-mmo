@@ -12,6 +12,7 @@ import {
 } from '@mmo/ui';
 import { itemTotalStats, PRIMARY_CURRENCY_ID } from '@mmo/game-data';
 import { useGame } from './context';
+import { ItemGlyph } from './ItemGlyph';
 
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 const signed = (n: number) => (n > 0 ? `+${fmt(n)}` : fmt(n));
@@ -39,6 +40,7 @@ export function ItemTooltip({ item, compare = true }: { item: Item; compare?: bo
   return (
     <div className="tooltip" data-testid="item-tooltip">
       <div className="tt-name" style={{ color: rarityColor(gameData, inst.rarityId) }}>
+        <ItemGlyph template={t} />
         {t.name}
         {inst.quantity > 1 && <span className="tt-qty"> ×{inst.quantity}</span>}
       </div>

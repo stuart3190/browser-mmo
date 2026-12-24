@@ -1,4 +1,5 @@
-import { canPlaceInContainerKind } from '@mmo/game-data';
+import { remedyStatus } from '../state/remedy-state';
+import { canPlaceInContainerKind, remedyEffect } from '@mmo/game-data';
 import { useGame } from './context';
 import { ItemTooltip } from './ItemTooltip';
 
@@ -11,6 +12,8 @@ export function ItemDetails() {
   const { state, actions, quests } = useGame();
   const item = state.selectedItemId ? state.items.get(state.selectedItemId) : undefined;
   if (!item) return null;
+  const remedy =
+    item.template.id === remedyEffect.templateId ? remedyStatus(state, item.instance.id) : null;
   const loc = item.instance.location;
   const busy = state.pending.has(item.instance.id);
   const inBag =
@@ -36,15 +39,14 @@ export function ItemDetails() {
   return (
     <aside className="details" data-testid="item-details" aria-label="Item details">
       <ItemTooltip item={item} />
-      {inBag && item.template.id === 'consumable.greenvale.remedy' && (
+      {inBag && remedy && (
         <button
           data-testid="use-remedy"
-          disabled={
-            state.vitals?.dead || !state.vitals || state.vitals.health >= state.vitals.maxHealth
-          }
-          onClick={() => quests.useItem(item.instance.id)}
+          disabled={remedy.reason !== null}
+          title={remedy.reason ?? 'Drink remedy'}
+          onClick={() => quests.useRemedy(item.instance.id)}
         >
-          Drink remedy · +60 health
+          Drink remedy · +{remedyEffect.heal} health (H)
         </button>
       )}
       <div className="details-actions">

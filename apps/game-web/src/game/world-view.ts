@@ -15,6 +15,10 @@ import {
 } from '@mmo/game-data';
 import type { GameData, PropKind } from '@mmo/game-data';
 import type { WorldChunk } from '@mmo/schemas';
+import { ferryScenery } from './ferry-scenery';
+import { batchStaticProps } from './static-batches';
+import { forestScenery } from './forest-scenery';
+import { coastalScenery } from './coastal-scenery';
 import { Landscape } from './landscape';
 import { starterRoads } from './starter-roads';
 
@@ -439,6 +443,14 @@ export class WorldView {
 
     const atlas = this.gameData.raw.worldCatalog;
     if (atlas?.regions.some((r) => r.zoneId === chunk.zoneId)) {
+      const paint = (hex: string) => this.material(hex);
+      const shrines = atlas.locations.filter(
+        (l) => l.zoneId === chunk.zoneId && l.id.endsWith('.cave'),
+      );
+      disposables.push(
+        ...coastalScenery(this.scene, chunk, size, paint, shrines),
+        ...forestScenery(this.scene, chunk, size, paint, shrines),
+      );
       const bounds = {
         minX: chunk.coord.cx * size,
         minZ: chunk.coord.cz * size,
@@ -474,21 +486,33 @@ export class WorldView {
       )) {
         const label = MeshBuilder.CreatePlane(
             `label_${l.id}`,
-            { width: 12, height: 3 },
+            { width: 7, height: 1.75 },
             this.scene,
           ),
           texture = new DynamicTexture(
             `name_${l.id}`,
             { width: 512, height: 128 },
             this.scene,
-            false,
+            true,
           );
-        texture.drawText(l.name, undefined, 76, 'bold 24px sans-serif', '#fff1cc', '#24342b', true);
+        texture.hasAlpha = true;
+        const pen = texture.getContext() as CanvasRenderingContext2D;
+        pen.font = 'bold 36px Georgia';
+        pen.textAlign = 'center';
+        pen.fillStyle = '#fff1cc';
+        pen.strokeStyle = '#14221feb';
+        pen.lineWidth = 7;
+        pen.lineJoin = 'round';
+        pen.strokeText(l.name, 256, 75, 490);
+        pen.fillText(l.name, 256, 75, 490);
+        texture.update();
         const material = new StandardMaterial(`label_mat_${l.id}`, this.scene);
         material.diffuseTexture = texture;
+        material.disableLighting = true;
+        material.useAlphaFromDiffuseTexture = true;
         material.emissiveColor = Color3.White();
         material.backFaceCulling = false;
-        label.position.set(l.position.x, 5, l.position.z);
+        label.position.set(l.position.x, 3.55, l.position.z);
         label.billboardMode = 7;
         label.material = material;
         label.isPickable = false;
@@ -503,15 +527,8 @@ export class WorldView {
           basin.material = this.material('#537b8b');
           basin.isPickable = false;
           disposables.push(basin);
-          const boat = MeshBuilder.CreateBox(
-            `boat_${l.id}`,
-            { width: 5, height: 1.5, depth: 11 },
-            this.scene,
-          );
-          boat.position.set(l.position.x + 7, 0.9, l.position.z - 12);
-          boat.material = this.material('#876545');
-          boat.isPickable = false;
-          disposables.push(boat);
+          const landing = ferryScenery(this.scene, l.id, l.position, l.zoneId, paint);
+          disposables.push(...batchStaticProps(landing, l.id));
         }
       }
       const zone = this.gameData.zone(chunk.zoneId),

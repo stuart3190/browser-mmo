@@ -194,6 +194,7 @@ kbd {
 /* Windows */
 .windows {
   position: absolute;
+  z-index: 1;
   top: 184px; /* below the minimap */
   right: 12px;
   bottom: 68px;
@@ -398,6 +399,7 @@ kbd {
   line-height: 1.45;
 }
 .hover-tooltip {
+  z-index: 4;
   position: absolute;
   width: 270px;
   background: rgba(10, 10, 14, 0.97);
@@ -445,6 +447,7 @@ kbd {
 }
 .details {
   position: absolute;
+  z-index: 2;
   left: 12px;
   top: 120px;
   width: 280px;
@@ -1282,9 +1285,9 @@ body:has(.login) {
     padding-right: 7px;
   }
 }
-/* Party sheets must receive touch input instead of the combat controls beneath them. */
+/* Panels own the pointer while they are open, including on narrow desktop windows. */
 .ui-root:has(.window-party) .touch-controls,
-.ui-root:has(.window-party) > .ability-bar {
+.ui-root:has(.window, .dialogue, .details) > .ability-bar {
   display: none;
 }
 @media (max-width: 720px), (pointer: coarse) {
@@ -2034,6 +2037,109 @@ body:has(.login) #game {
     max-width: 38%;
   }
   .ui-root.touch .toast:not(:last-child) {
+    display: none;
+  }
+}
+.minimap .compass-reset {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.minimap .compass-reset:hover {
+  box-shadow: 0 0 0 1px #eac685;
+}
+.reward-preview {
+  border: 1px solid #e2c58944;
+  border-radius: 4px;
+  background: #111d1cb8;
+  padding: 6px 10px;
+  margin: 8px 0;
+  line-height: 1.6;
+  color: #e7e3d4;
+}
+.reward-preview summary {
+  cursor: pointer;
+  color: #ffe2a9;
+  font-size: 13px;
+}
+.reward-preview .reward-glyph svg {
+  height: 30px;
+  width: 30px;
+  vertical-align: middle;
+  margin: 0 7px;
+}
+.reward-preview .small {
+  font-size: 13px;
+}
+
+/* The atlas occupies the compass area. Keep pins and place names legible. */
+.ui-root:has(.window-world) .quest-guide {
+  visibility: hidden;
+}
+@media (max-width: 720px), (pointer: coarse) {
+  .ui-root .windows .window {
+    width: auto;
+    max-width: 100%;
+    min-height: 0;
+  }
+}
+@media (max-width: 720px) and (pointer: fine) {
+  .ui-root .action-bar {
+    gap: 2px;
+    padding: 0 3px;
+    max-width: none;
+    overflow-x: auto;
+    justify-content: flex-start;
+  }
+  .ui-root .action-bar .action {
+    font-size: clamp(10px, 2.9vw, 13px);
+    flex: 1 0 auto;
+    padding: 4px 2px;
+  }
+  .ui-root .action-bar .attack {
+    display: none;
+  }
+  .ui-root .quest-guide {
+    top: 108px;
+    width: calc(100% - 24px);
+    max-width: 390px;
+  }
+  .ui-root .quest-tracker {
+    top: 166px;
+  }
+  .ui-root .controls-help {
+    top: 172px;
+    bottom: auto;
+  }
+  .ui-root:has(.quest-tracker) .controls-help {
+    display: none;
+  }
+  .ui-root .controls-help[open] {
+    z-index: 2;
+  }
+  .ui-root:has(.target-frame) .quest-guide {
+    top: 163px;
+  }
+  .ui-root:has(.target-frame) .quest-tracker {
+    top: 218px;
+  }
+  .ui-root:has(.target-frame) :is(.controls-help, .first-steps) {
+    display: none;
+  }
+}
+
+.hero-short {
+  display: none;
+}
+@media (max-width: 720px) {
+  .hero-short {
+    display: inline;
+  }
+  .hero-full {
     display: none;
   }
 }

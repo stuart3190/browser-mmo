@@ -1,3 +1,4 @@
+import { remedyStatus } from './remedy-state';
 import type { RealtimeClient } from '@mmo/networking';
 import type { GameState } from './game-state';
 
@@ -68,8 +69,17 @@ export class QuestActions {
   finishCraft(jobId: string): void {
     this.net.send('craft.finish', { jobId });
   }
-  useItem(itemId: string): void {
-    this.net.send('consumable.use', { itemId, requestId: crypto.randomUUID() });
+  useRemedy(itemId?: string): void {
+    const { item, reason } = remedyStatus(this.state, itemId);
+    if (reason || !item) {
+      this.state.toast(reason ?? 'No carried remedy');
+      return;
+    }
+    const seq = this.net.send('consumable.use', {
+      itemId: item.instance.id,
+      requestId: crypto.randomUUID(),
+    });
+    this.state.update((s) => (s.remedyPendingSeq = seq));
   }
   closeDialogue(): void {
     this.state.update((s) => (s.dialogue = null));

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { useTap } from './tap';
+import { AbilityGlyph } from './AbilityGlyph';
+import './glyphs.css';
 import { classAbilities, RESOURCE_RECOVERY_MS } from '@mmo/game-data';
 import { useGame } from './context';
 
@@ -72,13 +74,17 @@ export function AbilityBar({ touch = false }: { touch?: boolean }) {
             aria-label={label}
           >
             <span className="glyph" style={{ color: a.icon.color }}>
-              {a.icon.glyph}
+              <AbilityGlyph id={a.id} fallback={a.icon.glyph} />
             </span>
             {!touch && <kbd>{i + 1}</kbd>}
             {unlocked && a.resourceCost > 0 && !onCooldown && (
               <span className="ability-cost">{a.resourceCost}</span>
             )}
-            <span className="ability-name">{a.name}</span>
+            <span
+              className={touch && a.name.length > 8 ? 'ability-name compact-name' : 'ability-name'}
+            >
+              {a.name}
+            </span>
             {!unlocked && <span className="lock">Lv {a.unlockLevel}</span>}
             {onCooldown && (
               <span
