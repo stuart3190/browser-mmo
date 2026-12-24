@@ -41,6 +41,7 @@ export function Minimap() {
       const ctx = c.getContext('2d');
       if (!ctx) return;
       const size = c.clientWidth;
+      if (size < 3) return; // A hidden or resizing map has no drawable radius.
       const dpr = window.devicePixelRatio || 1;
       if (c.width !== Math.round(size * dpr)) {
         c.width = Math.round(size * dpr);
@@ -56,8 +57,26 @@ export function Minimap() {
       ctx.beginPath();
       ctx.arc(half, half, half - 1, 0, Math.PI * 2);
       ctx.clip();
-      ctx.fillStyle = 'rgba(18, 26, 18, 0.85)';
+      const wash = ctx.createRadialGradient(half, half, 1, half, half, half);
+      wash.addColorStop(0, '#314336');
+      wash.addColorStop(0.78, '#22312b');
+      wash.addColorStop(1, '#0a1317');
+      ctx.fillStyle = wash;
       ctx.fillRect(0, 0, size, size);
+      ctx.lineWidth = 0.6;
+      ctx.strokeStyle = '#b398652c';
+      const grid = 20 * k;
+      for (let n = 0; n <= size; n += grid) {
+        const x = n + (sx(0) % grid),
+          y = n + (sy(0) % grid);
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, size);
+        ctx.moveTo(0, y);
+        ctx.lineTo(size, y);
+        ctx.stroke();
+      }
+      ctx.lineWidth = 1;
       // zone edge
       const b = zone.bounds;
       ctx.strokeStyle = 'rgba(255,255,255,0.25)';
@@ -73,7 +92,8 @@ export function Minimap() {
         ctx.arc(sx(sz.center.x), sy(sz.center.z), sz.radius * k, 0, Math.PI * 2);
         ctx.stroke();
       }
-      ctx.strokeStyle = '#a99972';
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#caa973ac';
       const roads =
         zoneId === 'zone.greenvale.meadows'
           ? starterRoads
@@ -183,8 +203,16 @@ export function Minimap() {
       ctx.beginPath();
       ctx.arc(half, half, half - 1, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      ctx.fillText('N', half, 10);
+      ctx.fillStyle = '#ffdc90';
+      for (let i = 0; i < 60; i++) {
+        const a = (i * Math.PI) / 30;
+        ctx.strokeStyle = i % 5 ? '#d6b56a77' : '#fae1a7';
+        const r = half - (i % 5 ? 4 : 7);
+        ctx.beginPath();
+        ctx.moveTo(half + Math.cos(a) * (half - 1), half + Math.sin(a) * (half - 1));
+        ctx.lineTo(half + Math.cos(a) * r, half + Math.sin(a) * r);
+        ctx.stroke();
+      }
 
       let best: { name: string; d: number } | null = null;
       for (const l of zone.landmarks) {
@@ -212,7 +240,14 @@ export function Minimap() {
             aria-hidden="true"
             style={{ transform: `rotate(${guide.radians ?? 0}rad)` }}
           >
-            {guide.radians === null ? '◇' : '↑'}
+            {guide.radians === null ? (
+              '◇'
+            ) : (
+              <svg viewBox="0 0 32 32" width="32" height="32" fill="currentColor">
+                <path d="M16 1 26 27 16 21 6 27Z" />
+                <path d="M16 6V19L9 24Z" fill="#946134" />
+              </svg>
+            )}
           </span>
           <span className="guide-copy">
             <strong>{guide.name}</strong>
@@ -231,6 +266,9 @@ export function Minimap() {
           onClick={() => controls.resetCamera()}
         >
           <canvas ref={canvas} aria-label="Minimap" />
+          <span aria-hidden="true" className="north">
+            N
+          </span>
         </button>
         <div className="minimap-label" data-testid="minimap-area">
           {near}

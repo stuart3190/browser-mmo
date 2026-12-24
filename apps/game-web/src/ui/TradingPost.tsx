@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import type { MarketplaceListing } from '@mmo/schemas';
 import { isCurrentlyTradeable, listingFee, saleFee } from '@mmo/game-data';
 import { useGame } from './context';
 import { Tabs } from './Window';
+import { ItemGlyph } from './ItemGlyph';
 
 type Scope = 'public' | 'inbox' | 'mine' | 'sell';
 function feedback(error: unknown) {
@@ -86,6 +87,25 @@ export function TradingPost() {
   }
   return (
     <div className="trading-post">
+      <h3 className="market-heading">
+        <svg
+          viewBox="0 0 60 58"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="30" cy="28" r="22" opacity=".23" />
+          <path
+            d="M30 5L34 12L30 18L26 12Z M30 18V47M24 40L30 47L36 40M18 51H42M22 48H38"
+            fill="#896544"
+          />
+          <path d="M6 15Q12 22 20 18Q30 12 40 18Q48 22 54 15M12 20L4 35H20L12 20ZM48 20L40 35H56L48 20Z" />
+          <path d="M4 35Q11 46 20 35ZM40 35Q48 46 56 35Z" fill="#b48351" />
+        </svg>
+        Trading Post
+      </h3>
       <Tabs
         value={scope}
         onChange={select}
@@ -188,12 +208,21 @@ export function TradingPost() {
       ) : (
         <>
           <button className="secondary" disabled={busy} onClick={() => select(scope, page)}>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path d="M21 11A9 9 0 1 0 18 19M21 4V11H14" />
+            </svg>
             Refresh
           </button>
           {!rows ? (
             <p>Checking offers…</p>
           ) : rows.length === 0 ? (
-            <p className="muted small">
+            <p className="muted small market-empty">
               {scope === 'inbox'
                 ? 'Private offers addressed to this character appear here.'
                 : 'No active listings on this page.'}
@@ -201,17 +230,25 @@ export function TradingPost() {
           ) : (
             rows.slice(0, 10).map((r) => {
               const mine = r.sellerAccountId === c.accountId;
+              const template = gameData.itemTemplates.get(r.templateId);
               return (
-                <section key={r.id} className="dialogue-quest">
-                  <strong style={{ color: gameData.rarities.get(r.rarityId)?.color }}>
-                    {gameData.itemTemplates.get(r.templateId)?.name} ×{r.quantity}
+                <section
+                  key={r.id}
+                  className="dialogue-quest"
+                  style={{ '--quality': gameData.rarities.get(r.rarityId)?.color } as CSSProperties}
+                >
+                  {template && <ItemGlyph template={template} />}
+                  <strong>
+                    {template?.name} ×{r.quantity}
                   </strong>
                   <p className="small">
                     {r.sellerName} · {r.recipientName ? 'For ' + r.recipientName : 'Public'}
                     {r.condition
                       ? ' · Condition ' + r.condition.current + '/' + r.condition.max
                       : ''}{' '}
-                    · Ends {new Date(r.expiresAt).toLocaleString()}
+                    <time dateTime={r.expiresAt}>
+                      Ends {new Date(r.expiresAt).toLocaleString()}
+                    </time>
                   </p>
                   <button
                     disabled={busy}

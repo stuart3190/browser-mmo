@@ -20,7 +20,8 @@ export function ProfessionWindow() {
         const xp = state.systems.professions.find((r) => r.id === p.id)?.xp ?? 0,
           rank = professionRank(xp);
         return (
-          <section className="dialogue-quest" key={p.id}>
+          <section className="dialogue-quest skill-row" key={p.id} data-skill={p.id}>
+            <span className="skill-illustration" aria-hidden="true" />
             <strong>
               {p.name} · {professionRankNames[rank - 1]}
             </strong>
@@ -32,7 +33,7 @@ export function ProfessionWindow() {
         );
       })}
       <p className="small">
-        Harvesting earns 10 XP. Backpack tools add yield and XP; fine tools require Apprentice rank.
+        Harvesting earns 10 XP. Backpack tools add yield and XP. Fine tools require Apprentice rank.
         Stored or locked tools give no bonus. Crafting earns 20 XP when the result is delivered.
       </p>
       <h3>Crafts</h3>
@@ -64,7 +65,7 @@ export function ProfessionWindow() {
       <h3>Broken Vault</h3>
       <p>
         Gather at the Broken Vault entrance. Level 4 required for every member. The leader reserves
-        a run; each member enters separately. Membership stays fixed for two hours.
+        a run. Each member enters separately. Membership stays fixed for two hours.
       </p>
       {state.systems.instance && (
         <p data-testid="instance-status">
@@ -76,9 +77,9 @@ export function ProfessionWindow() {
       )}
       <p className="small">
         Defeat both stone guardians and the Bell Keeper. Completion awards each player who entered 4
-        Iron Shards and 150 copper once. Normal enemy loot stays shared. Death: respawn at the
-        threshold; cleared guardians stay cleared. Exit at the threshold, or while dead. Everyone
-        must exit before the owner resets.
+        Iron Shards and 150 copper once. Normal enemy loot stays shared. After death you respawn at
+        the threshold. Cleared guardians stay cleared. Exit at the threshold, or while dead.
+        Everyone must exit before the owner resets.
       </p>
       <div className="dialogue-actions">
         {state.systems.instance?.inside ? (

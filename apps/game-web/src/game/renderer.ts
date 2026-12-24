@@ -26,6 +26,13 @@ export async function createEngine(
     }
     console.warn('WebGPU not supported; falling back to WebGL2');
   }
-  const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true }, true);
+  // Keep the terrain at up to two samples per CSS pixel on high-density mobile screens.
+  // The DOM instruments stay at the display's full native pixel density.
+  const engine = new Engine(
+    canvas,
+    true,
+    { preserveDrawingBuffer: false, stencil: true, limitDeviceRatio: 2 },
+    true,
+  );
   return { engine, kind: 'webgl2' };
 }

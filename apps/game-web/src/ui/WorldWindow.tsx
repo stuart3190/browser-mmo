@@ -106,7 +106,10 @@ export function WorldWindow() {
       )}
       {active.length > 0 && (
         <details className="bell-event">
-          <summary>Ringing bells · +50% guardian XP · {remaining} min</summary>
+          <summary>
+            <span className="emblem" data-emblem="bell" aria-hidden="true" />
+            Ringing bells · +50% guardian XP · {remaining} min
+          </summary>
           <p className="small">
             The bells move every 20 minutes. Defeat a listed guardian before the next toll to earn
             extra combat XP.

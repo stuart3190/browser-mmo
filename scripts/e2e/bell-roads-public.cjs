@@ -55,12 +55,46 @@ assert.match(expected, /^[a-f0-9]{40}$/);
       await p.fill('[name=password]', secret);
       await p.click('#login-form button');
       assert.equal(await p.locator('[name=classId] option').count(), 4);
+      await p.locator('#char-list button').first().waitFor();
+      assert.equal(await p.locator('#class-cards .hero-art').count(), 4);
+      await p.locator('[data-class="class.ranger"]').click();
+      assert.equal(await p.locator('[name=classId]').inputValue(), 'class.ranger');
       await p.locator('#char-list button').first().click();
       await p.locator('[data-testid=continue-browser],[data-testid=player-hp]').first().waitFor();
       if (await p.locator('[data-testid=continue-browser]').isVisible())
         await p.locator('[data-testid=continue-browser]').click();
       await p.locator('[data-testid=player-hp]').waitFor();
       await p.locator('.compass-reset').click();
+      const visuals = await p.evaluate(async () => {
+        const doc = globalThis.document;
+        await doc.fonts.ready;
+        const menus = doc.querySelectorAll('[data-open] .emblem');
+        const bar = doc.querySelector('.action-bar');
+        const spell = doc.querySelector('.ability-bar .glyph');
+        return {
+          art: await Promise.all(
+            ['class-portraits', 'instruments', 'spellbook', 'relics'].map(async (sheet) => {
+              const image = doc.createElement('img');
+              image.src = '/' + sheet + '.webp';
+              await image.decode();
+              return image.naturalWidth === image.naturalHeight && image.naturalWidth >= 600;
+            }),
+          ),
+          count: menus.length,
+          within: bar.scrollWidth <= bar.clientWidth + 1,
+          painted: spell.getBoundingClientRect().width > 40,
+          hero: doc.querySelector('.hero-roundel .hero-art')?.dataset.hero,
+        };
+      });
+      assert.deepEqual(visuals.art, [true, true, true, true]);
+      assert.equal(visuals.count, 8);
+      assert.ok(visuals.within && visuals.painted && visuals.hero);
+      await p.locator('[data-open=character]').click();
+      assert.equal(
+        await p.locator('.window-character .hero-art').getAttribute('data-hero'),
+        visuals.hero,
+      );
+      await p.keyboard.press('Escape');
       await p.locator('[data-open=quests]').click();
       await p.getByRole('tab', { name: 'Offers', exact: true }).click();
       await p.getByRole('tab', { name: 'Map', exact: true }).click();
@@ -103,7 +137,7 @@ assert.match(expected, /^[a-f0-9]{40}$/);
         'PASS',
         width,
         height,
-        'reserved login, class list, real zone/inventory/systems snapshots, camera reset, 86 quests, atlas zoom, bell map, offers, Guild, no debug or errors',
+        'reserved login, class picker, four art sheets, hero equipment, action bar, real zone/inventory/systems snapshots, camera reset, 86 quests, atlas zoom, bell map, offers, Guild, no debug or errors',
       );
     }
   } finally {

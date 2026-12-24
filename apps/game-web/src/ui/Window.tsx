@@ -14,9 +14,18 @@ export function Window({
 }) {
   const { state } = useGame();
   if (!state.open.has(id)) return null;
+  const depth = [...state.open].reverse().indexOf(id);
   return (
-    <section className={`window window-${id}`} role="dialog" aria-label={title} data-window={id}>
+    <section
+      className={`window window-${id}`}
+      role="dialog"
+      aria-label={title}
+      data-window={id}
+      data-depth={depth}
+      style={{ order: depth }}
+    >
       <header className="window-header">
+        <span className="emblem" data-emblem={id} aria-hidden="true" />
         <h2>{title}</h2>
         <button
           className="icon-button"

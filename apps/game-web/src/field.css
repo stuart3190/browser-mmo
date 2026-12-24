@@ -1,0 +1,745 @@
+/* Gameplay instruments. Keep centre of screen unobstructed for clicks and casting. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#ui .ui-root {
+  --hud: linear-gradient(120deg, #1a2529f5, #10191df5 45%, #0b1216eb);
+  --glint: #c6a16a;
+  --gold: #f2d7a3;
+}
+.ui-root::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 48%, transparent 51%, #08131b40 105%),
+    linear-gradient(#0003, transparent 19%, transparent 80%, #060b1045);
+}
+.ui-root .panel.frame {
+  background:
+    var(--hud) padding-box,
+    var(--edge) border-box;
+  border: 1px solid transparent;
+  box-shadow:
+    inset 0 0 0 2px #070c0c,
+    inset 0 0 0 3px #d3b07242,
+    0 3px 14px #0006;
+}
+.ui-root .panel.player-frame {
+  top: 25px;
+  left: 26px;
+  width: 294px;
+  padding: 9px 14px 10px 85px;
+  border-radius: 51px 3px 3px 51px;
+}
+.hero-roundel {
+  box-sizing: border-box;
+  position: absolute;
+  top: 50%;
+  left: -10px;
+  transform: translateY(-50%);
+  width: 89px;
+  padding: 4px;
+  border: 1px solid #3d290e;
+  border-radius: 50%;
+  background: conic-gradient(
+    #ffe3a4,
+    #916943,
+    #c5a160,
+    #fee6b5,
+    #50341f,
+    #ffc864,
+    #8b6341,
+    #ffdc94
+  );
+  box-shadow:
+    0 0 0 1px #f6d69788,
+    0 2px 7px #0007,
+    inset 0 0 0 1px #311e13,
+    inset 0 0 0 3px #bd9a69;
+}
+.hero-roundel .hero-art {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid #241d13;
+  box-shadow: inset 0 0 6px 1px #080c0e96;
+}
+.hero-roundel .rank {
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  color: #fff0c8;
+  font: 700 15px/1 var(--display);
+  text-shadow: 0 1px 3px #000;
+}
+.rank::before {
+  position: absolute;
+  content: '';
+  inset: 0;
+  transform: rotate(45deg);
+  border: 1px solid #e9c88e;
+  background: linear-gradient(120deg, #8d3f30, #521717);
+  z-index: -1;
+  box-shadow:
+    0 0 0 1px #201510,
+    inset 0 0 0 2px #3e261b;
+  border-radius: 5px 2px;
+}
+.ui-root .player-frame .frame-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+  line-height: 1.24;
+  margin: 0 0 5px;
+}
+.ui-root .frame-title strong {
+  font: 700 15px/1.3 var(--display);
+  letter-spacing: 0.02em;
+  color: #f8e1b7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.class-title {
+  margin-left: auto;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #c1ab86;
+  font-weight: 600;
+}
+.ui-root .player-frame .tag {
+  flex: none;
+}
+.ui-root .player-frame:has(.tag) .class-title {
+  display: none;
+}
+.ui-root .player-frame .zone-line {
+  position: absolute;
+  left: 82px;
+  bottom: -23px;
+  white-space: nowrap;
+  max-width: 225px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 4px black;
+  font: 600 12px var(--body);
+  letter-spacing: 0.048em;
+  color: #ffedc7;
+}
+.zone-line::before {
+  content: '';
+  display: inline-block;
+  background: #dfb970;
+  width: 6px;
+  height: 6px;
+  border: 1px solid #473725;
+  transform: rotate(45deg);
+  margin: 0 8px 1px 3px;
+}
+.ui-root .frame .bar {
+  margin: 3px 0 0;
+  height: 14px;
+  border-radius: 1px;
+  box-shadow:
+    0 0 0 1px #88714c80,
+    inset 0 1px 2px #010204a1;
+  background-color: #1d1418;
+  border-color: #0c1010;
+}
+.ui-root .frame .bar-fill {
+  box-shadow:
+    inset 0 1px #ffefd24d,
+    inset 0 -3px 4px #0408134a;
+}
+.ui-root .frame .bar-hp .bar-fill {
+  background: linear-gradient(#bb5245, #a32b2b 52%, #892122);
+}
+.ui-root .frame .bar-resource {
+  background-color: #0c1821;
+}
+.ui-root .frame .bar-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff7e7;
+  font: 600 11.75px/1 var(--body);
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    0 1px 1px #06060e,
+    0 0 3px #0b0c10;
+}
+.ui-root .frame .bar-xp {
+  height: 11px;
+  background-color: #272426;
+}
+.ui-root .frame .bar-xp .bar-text {
+  font-size: 10px;
+  color: #eadac0;
+}
+.ui-root .frame .bar-xp .bar-fill {
+  background: linear-gradient(#d6b367, #947139);
+}
+.ui-root .target-frame {
+  top: 94px;
+  padding: 10px 12px;
+}
+.ui-root .target-frame .frame-title {
+  flex-wrap: nowrap;
+}
+.ui-root .target-frame .frame-title .muted {
+  color: #d0c4b1;
+  white-space: nowrap;
+}
+.ui-root .attack-toggle,
+.ui-root .attack-toggle.active {
+  background: linear-gradient(#601f20, #381518);
+  border-color: #ac6a4d;
+  color: #ffe0b0;
+  font-weight: 600;
+}
+.ui-root .target-frame .combat-line {
+  font-size: 13px;
+}
+.ui-root .target-frame .attack-warning {
+  color: #ffd792;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.ui-root .target-frame .icon-button {
+  background: none;
+  border: 0;
+  color: #dfc48f;
+}
+.ui-root .death-overlay {
+  z-index: 6;
+  background: radial-gradient(ellipse at top, #47242a, #140d11 85%);
+  padding: 30px;
+  box-shadow:
+    0 0 0 100vmax #120a10a6,
+    inset 0 0 0 4px #180f13,
+    inset 0 0 0 5px #91603f98;
+  border-color: #bf765f;
+}
+.death-overlay h2 {
+  font: 700 30px var(--display);
+  color: #e8ae87;
+}
+.death-overlay button {
+  border-color: #be8f5a;
+  color: wheat;
+  background: #2b1a19;
+  min-height: 44px;
+  font: 600 14px var(--display);
+}
+/* The compass needle and distances represent live server objectives. */
+.ui-root .quest-guide {
+  top: 25px;
+  min-height: 54px;
+  gap: 14px;
+  padding: 8px 17px 8px 14px;
+  width: clamp(290px, 29vw, 412px);
+  border: 0;
+  background: linear-gradient(90deg, #101a1cd4, #0a1317f7 21%, #0c181dee 83%, #08141be0);
+  box-shadow:
+    inset 0 1px #b79260b0,
+    inset 0 -1px #c3a36b,
+    0 3px 11px #0307087a;
+  border-radius: 2px;
+  color: var(--gold);
+}
+.quest-guide::before,
+.quest-guide::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  background: var(--metal);
+  border: 1px solid #241608;
+  transform: translateY(-50%) rotate(45deg);
+}
+.quest-guide::before {
+  left: -4px;
+}
+.quest-guide::after {
+  right: -4px;
+}
+.ui-root .guide-arrow {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid #d5b27eaa;
+  box-shadow:
+    0 0 0 2px #1c1814,
+    0 0 0 3px #ae885385;
+  background: #152329;
+}
+.ui-root .guide-arrow svg {
+  width: 27px;
+  height: 27px;
+}
+.ui-root .guide-copy strong {
+  font: 700 13px/1.35 var(--display);
+  color: #f6d99b;
+}
+.ui-root .guide-copy > span {
+  font: 400 14px/1.21 var(--body);
+  color: #e9e4d6;
+}
+.ui-root .guide-distance {
+  font: 600 13px var(--body);
+  color: #ffe2a8;
+  border-left: 1px solid #eedaac42;
+  padding-left: 10px;
+}
+.ui-root .minimap {
+  right: 23px;
+  top: 24px;
+}
+.ui-root .compass-reset {
+  margin: 0 auto;
+  isolation: isolate;
+  position: relative;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #140d07,
+    0 0 0 2px #b59764,
+    0 0 0 5px #19191c,
+    0 0 0 6px #aa8852,
+    0 0 0 7px #322010,
+    0 4px 15px 6px #0007;
+}
+.ui-root .compass-reset:hover {
+  filter: brightness(1.15);
+}
+.compass-reset::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#9e7741 0 1deg, #fbe0a3 1deg 2deg, transparent 2deg 15deg);
+  mask: radial-gradient(closest-side, transparent 96%, black 97%);
+  pointer-events: none;
+}
+.ui-root .minimap .north {
+  position: absolute;
+  top: -11px;
+  left: calc(50% - 10px);
+  width: 20px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  color: #fff0c7;
+  font: 700 12px var(--display);
+  z-index: 1;
+  text-shadow: 0 1px 2px black;
+}
+.minimap .north::before {
+  content: '';
+  inset: 0;
+  position: absolute;
+  transform: rotate(45deg);
+  z-index: -1;
+  background: #69271d;
+  border: 1px solid #eac482;
+  box-shadow: 0 0 0 1px #2c1b0e;
+}
+.ui-root .minimap-label {
+  position: relative;
+  width: 184px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 12px;
+  color: #ffedca;
+  font: 600 12px/1.2 var(--display);
+  text-shadow:
+    0 2px 2px black,
+    0 0 6px black;
+  overflow-wrap: anywhere;
+}
+.ui-root .panel:is(.first-steps, .quest-tracker) {
+  width: 250px;
+  max-height: calc(100% - 330px);
+  overflow: auto;
+  box-sizing: border-box;
+  top: 211px;
+  right: 17px;
+  padding: 16px 15px;
+  border: 0;
+  border-left: 2px solid var(--glint);
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(100deg, #10191bf2, #0e171bce);
+  box-shadow:
+    0 4px 15px #0306094f,
+    inset 0 1px #d9b67d66,
+    inset 0 -1px #d9b67d66;
+}
+.ui-root .first-steps .emblem {
+  float: left;
+  width: 31px;
+  height: 31px;
+  margin: 3px 10px 2px 0;
+}
+.ui-root .first-steps .eyebrow {
+  font: 600 11px var(--body);
+  letter-spacing: 0.13em;
+  color: #ddc398;
+}
+.ui-root .first-steps h3 {
+  margin: 3px 0 10px;
+  color: #ffe4b0;
+  font: 700 15px var(--display);
+  clear: none;
+}
+.ui-root .first-steps p {
+  clear: both;
+  font: 400 15px/1.45 var(--body);
+  color: #eadfce;
+  margin: 0;
+}
+.ui-root .first-steps .guide-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  color: #e7d5af;
+  font-size: 18px;
+}
+.first-steps button:not(.guide-close) {
+  margin-top: 10px;
+  background: #30291c;
+  border: 1px solid #b6965f;
+  font-weight: 600;
+}
+.ui-root .quest-tracker {
+  font: 400 14px var(--body);
+}
+.ui-root .quest-tracker .tracked-title {
+  font: 700 14px/1.45 var(--display);
+  color: #ffdf9c;
+  border: 0;
+  min-height: 24px;
+  padding: 0 0 4px;
+}
+.quest-tracker .tracked-title::before {
+  content: '◆';
+  font-size: 10px;
+  vertical-align: middle;
+  color: #ca9658;
+  margin-right: 8px;
+}
+.ui-root .quest-objectives li {
+  line-height: 1.5;
+}
+.ui-root .quest-objectives .count {
+  color: #f2d9a7;
+  font-weight: 600;
+}
+.ui-root .tracked + .tracked {
+  border-top: 1px solid #97754966;
+  padding-top: 9px;
+  margin-top: 9px;
+}
+.ui-root .party-summary,
+.ui-root .dungeon-summary,
+.ui-root .toast {
+  background: var(--hud);
+  border-color: #c1a37099;
+}
+.ui-root .toast {
+  font-size: 15px;
+  box-shadow: 0 5px 14px #0006;
+}
+.ui-root .toast.error {
+  color: #ffbab0;
+  border-color: #ac534b;
+}
+.ui-root .banner {
+  z-index: 6;
+}
+.ui-root:has(.window, .details, .dialogue) :is(.quest-tracker, .first-steps) {
+  visibility: hidden;
+}
+.ui-root:has(.window, .details) .minimap {
+  visibility: hidden;
+}
+@media (min-width: 721px) and (max-width: 1020px) and (pointer: fine) {
+  .ui-root .panel.player-frame {
+    width: 245px;
+    padding-left: 70px;
+    left: 19px;
+  }
+  .ui-root .hero-roundel {
+    width: 74px;
+  }
+  .ui-root .class-title {
+    display: none;
+  }
+  .ui-root .quest-guide {
+    width: 290px;
+    left: 53%;
+    top: 135px;
+  }
+  .ui-root:has(.target-frame) .quest-guide {
+    top: 22px;
+    width: 266px;
+  }
+  .ui-root .target-frame {
+    top: 90px;
+    left: 53%;
+    width: 252px;
+  }
+  .ui-root:has(.target-frame) .player-frame {
+    width: 222px;
+  }
+  .ui-root .panel:is(.first-steps, .quest-tracker) {
+    width: 207px;
+    max-height: calc(100% - 348px);
+  }
+}
+@media (max-width: 720px), (pointer: coarse) {
+  #ui .ui-root .player-frame {
+    top: 9px;
+    left: 12px;
+    width: min(258px, calc(50% - 14px));
+    padding: 6px 8px 7px 53px;
+  }
+  #ui .ui-root .hero-roundel {
+    width: 58px;
+    left: -7px;
+    padding: 2px;
+  }
+  #ui .ui-root .rank {
+    font-size: 11px;
+    width: 20px;
+    height: 20px;
+    bottom: -8px;
+  }
+  #ui .ui-root .class-title,
+  #ui .ui-root .zone-line {
+    display: none;
+  }
+  #ui .ui-root .player-frame .tag {
+    font-size: 0;
+    padding: 0;
+    align-self: center;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  #ui .ui-root .player-frame .frame-title {
+    margin: 1px 0 5px;
+  }
+  #ui .ui-root .frame-title strong {
+    font-size: 12px;
+  }
+  #ui .ui-root .frame .bar {
+    height: 12px;
+    margin-top: 3px;
+  }
+  #ui .ui-root .bar .bar-text {
+    font-size: 10px;
+  }
+  #ui .ui-root .bar-xp {
+    height: 9px;
+  }
+  #ui .ui-root .bar-xp .bar-text {
+    font-size: 9px;
+  }
+  #ui .ui-root .target-frame {
+    top: 9px;
+    width: calc(50% - 9px);
+    padding: 6px;
+  }
+  #ui .ui-root .target-frame .frame-title {
+    gap: 3px;
+  }
+  #ui .ui-root .target-frame .frame-title .muted {
+    font-size: 10px;
+  }
+  #ui .ui-root .target-frame .combat-line {
+    font-size: 12px;
+  }
+  #ui .ui-root .quest-guide {
+    min-height: 47px;
+    top: 103px;
+    width: min(370px, calc(100% - 24px));
+    padding: 6px 13px;
+    gap: 10px;
+  }
+  #ui .ui-root .guide-copy strong {
+    font-size: 12px;
+  }
+  #ui .ui-root .guide-copy > span {
+    font-size: 13px;
+  }
+  #ui .ui-root .guide-distance {
+    font-size: 12px;
+    padding-left: 7px;
+  }
+  #ui .ui-root .minimap {
+    top: auto;
+    right: 20px;
+    bottom: 282px;
+    width: 88px;
+  }
+  #ui .ui-root .minimap canvas {
+    width: 88px;
+    height: 88px;
+  }
+  #ui .ui-root .minimap-label {
+    font-size: 10px;
+    width: 114px;
+  }
+  #ui .ui-root .panel.first-steps {
+    top: 165px;
+    right: 9px;
+    width: 190px;
+    padding: 11px 10px;
+    max-height: calc(100% - 565px);
+  }
+  #ui .ui-root .first-steps .emblem {
+    display: none;
+  }
+  #ui .ui-root .first-steps .eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+  #ui .ui-root .first-steps h3 {
+    font-size: 13px;
+    margin: 3px 0 7px;
+  }
+  #ui .ui-root .first-steps p {
+    font-size: 13px;
+    line-height: 1.33;
+  }
+  #ui .ui-root .first-steps .guide-close {
+    top: 3px;
+    right: 3px;
+  }
+  #ui .ui-root .panel.quest-tracker {
+    width: min(250px, 60vw);
+    top: 163px;
+    left: 8px;
+    right: auto;
+    max-height: min(155px, calc(100% - 395px));
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  #ui .ui-root .quest-tracker .tracked-title {
+    font-size: 12px;
+  }
+  #ui .ui-root:has(.target-frame) .quest-guide {
+    top: 165px;
+  }
+  #ui .ui-root:has(.target-frame) .first-steps {
+    display: none;
+  }
+  #ui .ui-root:has(.target-frame) .quest-tracker {
+    top: 219px;
+  }
+  #ui .ui-root.touch:has(.target-frame) .party-summary:not(.has-invitation) {
+    top: 220px;
+  }
+  #ui .ui-root.touch:has(.target-frame):has(.quest-tracker) .party-summary:not(.has-invitation) {
+    top: 342px;
+  }
+}
+@media (max-width: 720px) and (max-height: 680px) {
+  #ui .ui-root .panel.first-steps {
+    left: 8px;
+    right: auto;
+    top: 165px;
+    max-height: calc(100% - 376px);
+    width: min(54vw, 207px);
+  }
+  #ui .ui-root .minimap {
+    bottom: 266px;
+  }
+}
+@media (max-height: 540px) and (pointer: coarse) {
+  #ui .ui-root .player-frame {
+    width: min(218px, 30vw);
+    padding-left: 48px;
+  }
+  #ui .ui-root .hero-roundel {
+    width: 51px;
+  }
+  #ui .ui-root .target-frame {
+    width: min(224px, 31vw);
+    left: auto;
+    right: 8px;
+  }
+  #ui .ui-root .target-frame .attack-toggle {
+    min-height: 33px;
+    padding: 4px;
+  }
+  #ui .ui-root .target-frame .combat-line {
+    max-height: 1.3em;
+  }
+  #ui .ui-root .minimap {
+    top: 13px;
+    right: calc(min(224px, 31vw) + 23px);
+    width: 56px;
+    bottom: auto;
+  }
+  #ui .ui-root .minimap canvas {
+    width: 56px;
+    height: 56px;
+  }
+  #ui .ui-root .minimap .north {
+    width: 15px;
+    height: 15px;
+    top: -7px;
+    left: calc(50% - 7px);
+    font-size: 9px;
+  }
+  #ui .ui-root .quest-guide,
+  #ui .ui-root:has(.target-frame) .quest-guide {
+    top: 77px;
+    width: clamp(230px, 35vw, 310px);
+  }
+  #ui .ui-root .party-summary {
+    width: 145px;
+  }
+  #ui .ui-root .guide-arrow {
+    width: 23px;
+    height: 23px;
+  }
+  #ui .ui-root .guide-arrow svg {
+    width: 21px;
+    height: 21px;
+  }
+}
+@media (max-height: 540px) and (pointer: coarse) and (max-width: 660px) {
+  #ui .ui-root .minimap {
+    right: calc(50% - 28px);
+  }
+  #ui .ui-root .guide-distance {
+    font-size: 10px;
+  }
+  #ui .ui-root .target-frame {
+    width: 29%;
+  }
+}

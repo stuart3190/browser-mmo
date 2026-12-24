@@ -80,9 +80,16 @@ export function PlayerFrame() {
   const prog = state.progress;
   return (
     <div className="panel frame player-frame" data-testid="player-frame">
+      <div className="hero-roundel" title={gameData.characterClass(c.classId).name}>
+        <span className="hero-art" data-hero={c.classId} aria-hidden="true" />
+        <span className="rank">
+          <span className="sr-only">Level </span>
+          {prog?.level ?? c.level}
+        </span>
+      </div>
       <div className="frame-title">
-        <strong>{c.name}</strong> · {gameData.characterClass(c.classId).name} Level{' '}
-        {prog?.level ?? c.level}
+        <strong title={c.name}>{c.name}</strong>
+        <span className="class-title">{gameData.characterClass(c.classId).name}</span>
         {v?.inCombat && <span className="tag combat-tag">In combat</span>}
         {v?.dead && <span className="tag dead-tag">Dead</span>}
       </div>
@@ -91,8 +98,11 @@ export function PlayerFrame() {
       {prog && (
         <Bar value={prog.xp} max={Math.max(1, prog.xpToNext)} kind="xp" testId="player-xp" />
       )}
-      <div className="muted small">
-        {state.zoneName} · {v?.inCombat ? 'Hold your ground' : 'Rest outside combat to recover'}
+      <div
+        className="muted small zone-line"
+        title={v?.inCombat ? 'Hold your ground' : 'Rest outside combat to recover'}
+      >
+        {state.zoneName}
       </div>
     </div>
   );
@@ -174,6 +184,7 @@ export function DeathOverlay() {
       role="alertdialog"
       aria-label="You died"
     >
+      <img src="/belfry.svg" width="126" height="68" alt="" />
       <h2>You died</h2>
       <p className="muted">No items or experience are lost.</p>
       {(() => {

@@ -81,7 +81,13 @@ export function PartyPanel() {
   );
   return (
     <Window id="party" title="Party">
-      <p>Adventure together in Greenvale. Invite and accept within 20 m. Up to five members.</p>
+      <div className="fellowship">
+        <span className="emblem" data-emblem="party" aria-hidden="true" />
+        <div>
+          <h3>{p.partyId ? 'Your fellowship' : 'Gather a party'}</h3>
+          <p>Invite and accept within 20 m. Up to five members.</p>
+        </div>
+      </div>
       <p className="small">
         Living, connected members within 40 m of a kill share XP and quest kill credit if grouped
         when the enemy was first hit. One loot roll (including coins) rotates between eligible

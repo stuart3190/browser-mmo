@@ -107,14 +107,17 @@ function GameUI() {
       {state.prompt && !state.dialogue && <div className="panel prompt">{state.prompt}</div>}
       <LogPanel />
       <details className="controls-help panel">
-        <summary>Controls</summary>
+        <summary>
+          <span className="emblem" data-emblem="help" aria-hidden="true" />
+          Controls
+        </summary>
         <p>
           WASD to move · drag the view to orbit · scroll to zoom. Click the minimap to reset the
           camera. Travel 50% faster across the open regions outside combat.
         </p>
         <p>
-          Click a creature or press Tab to target. F toggles attack; 1–3 use abilities. Press H to
-          drink a remedy.
+          Click a creature or press Tab to target. F toggles attack. Use 1–3 for abilities and H for
+          a remedy.
         </p>
         <p>E to talk or pick up · B for Bag · C for gear · J for quests · Escape to close.</p>
         <p>On touch: left stick to move, drag the world to look, tap a target and use Attack.</p>
@@ -179,6 +182,7 @@ function LogPanel() {
         onClick={() => setVisible(!visible)}
         aria-expanded={visible}
       >
+        <span className="emblem" data-emblem="journal" aria-hidden="true" />
         Journal
       </button>
       <div className="panel log" data-testid="log" ref={ref} hidden={!visible}>
@@ -213,7 +217,14 @@ function HoverTooltip() {
   const a = hoverTooltip.anchor;
   const left = a.right + 300 > window.innerWidth ? Math.max(8, a.left - 290) : a.right + 8;
   return (
-    <div className="hover-tooltip" style={{ left, top: Math.min(a.top, window.innerHeight - 320) }}>
+    <div
+      className="hover-tooltip"
+      style={{
+        left,
+        bottom: 8,
+        transform: `translateY(min(0px, calc(${a.top + 8}px - 100dvh + 100%)))`,
+      }}
+    >
       <ItemTooltip item={item} />
     </div>
   );
@@ -230,8 +241,9 @@ function ActionBar() {
       data-open={id}
       aria-pressed={state.open.has(id)}
     >
-      {label}
-      <kbd>{key}</kbd>
+      <span className="emblem" aria-hidden="true" data-emblem={id} />
+      <span className="menu-text">{label}</span>
+      {key && <kbd aria-hidden="true">{key}</kbd>}
     </button>
   );
   return (

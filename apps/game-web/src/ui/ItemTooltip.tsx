@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { Item, StatKey } from '@mmo/schemas';
 import {
   STAT_LABELS,
@@ -38,16 +39,18 @@ export function ItemTooltip({ item, compare = true }: { item: Item; compare?: bo
   const gold = gameData.currencies.get(PRIMARY_CURRENCY_ID);
 
   return (
-    <div className="tooltip" data-testid="item-tooltip">
-      <div className="tt-name" style={{ color: rarityColor(gameData, inst.rarityId) }}>
+    <div
+      className="tooltip"
+      data-testid="item-tooltip"
+      style={{ '--quality': rarityColor(gameData, inst.rarityId) } as CSSProperties}
+    >
+      <div className="tt-name">
         <ItemGlyph template={t} />
         {t.name}
         {inst.quantity > 1 && <span className="tt-qty"> ×{inst.quantity}</span>}
       </div>
       {equippedSlot && <div className="tt-equipped">Equipped · {equippedSlot}</div>}
-      <div className="tt-line" style={{ color: rarity?.color }}>
-        {rarity?.name}
-      </div>
+      <div className="tt-line tt-quality">{rarity?.name}</div>
       {binding && <div className="tt-line">{binding}</div>}
       <div className="tt-row">
         <span>{itemTypeLine(gameData, item)}</span>
@@ -85,8 +88,21 @@ export function ItemTooltip({ item, compare = true }: { item: Item; compare?: bo
         </div>
       ))}
       {inst.durability && (
-        <div className="tt-line">
-          Durability {inst.durability.current} / {inst.durability.max}
+        <div className="tt-line tt-condition">
+          <span>
+            Durability {inst.durability.current} / {inst.durability.max}
+          </span>
+          <span
+            aria-hidden="true"
+            className="gear-capacity"
+            data-worn={inst.durability.current < inst.durability.max * 0.25}
+          >
+            <i
+              style={{
+                width: `${(inst.durability.current / Math.max(1, inst.durability.max)) * 100}%`,
+              }}
+            />
+          </span>
         </div>
       )}
       {itemRequirements(gameData, item, viewer).map((r) => (

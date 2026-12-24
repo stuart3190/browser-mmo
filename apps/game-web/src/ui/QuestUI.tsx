@@ -84,9 +84,10 @@ export function DialoguePanel() {
       role="dialog"
     >
       <header className="dialogue-header">
+        <span className="emblem" data-emblem="social" aria-hidden="true" />
         <div>
           <strong>{d.name}</strong>
-          {d.title && <span className="muted small"> · {d.title}</span>}
+          {d.title && <span className="muted small">{d.title}</span>}
         </div>
         <button
           className="icon-button"
@@ -394,7 +395,10 @@ export function QuestLogWindow() {
           data-quest={q.questId}
           data-state={q.state}
         >
-          <h3>{q.name}</h3>
+          <h3>
+            <span className="emblem" data-emblem="quests" aria-hidden="true" />
+            {q.name}
+          </h3>
           {tab === 'available' && (
             <p className="small muted">
               {storyQuest(gameData, q)

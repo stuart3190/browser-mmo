@@ -1,0 +1,646 @@
+/* The portrait sits in an engraved astrolabe. Slots along the rails remain
+   large enough to equip and compare without depending on hover. */
+:is(.window-character, .window-inventory, .window-bank) .window-body {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.window-character .paperdoll {
+  --rail: 26%;
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr) var(--rail);
+  gap: 4px;
+  margin: 2px 0 10px;
+  padding: 6px 0;
+  background:
+    radial-gradient(ellipse at 50% 32%, #698b811f, transparent 65%),
+    linear-gradient(90deg, transparent, #06141994 22% 78%, transparent);
+}
+.window-character .gear-bearer {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  min-width: 0;
+  position: relative;
+  align-items: center;
+  background: linear-gradient(90deg, transparent 49.6%, #ad895144 49.6% 50.4%, transparent 50.4%)
+    top/100% 45% no-repeat;
+}
+.window-character .gear-portrait {
+  position: relative;
+  width: min(100%, 185px);
+  aspect-ratio: 1;
+  margin: 0 auto 6px;
+  color: #caac71;
+  background: radial-gradient(#485955 50%, #12272a 50.5% 59%, transparent 60%);
+}
+.gear-portrait .hero-art {
+  position: absolute;
+  inset: 13%;
+  width: 74%;
+  height: 74%;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 22px #030c11de,
+    0 0 16px #071215;
+}
+.gear-portrait .gear-halo {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  filter: drop-shadow(0 2px 2px #000);
+}
+.gear-bearer .gear-level {
+  color: var(--accent);
+  font: 600 11px/1.3 var(--body);
+  text-transform: uppercase;
+  letter-spacing: 0.105em;
+  margin: 2px 0;
+}
+.gear-bearer .gear-name {
+  font: 700 clamp(14px, 4.6cqi, 20px)/1.16 var(--display);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  color: #ffe8b9;
+  text-shadow: 0 2px 4px #04080b;
+}
+.gear-bearer .gear-count {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 4px;
+  line-height: 1.35;
+}
+.window-character .equip-col {
+  gap: 6px;
+}
+.window-character .equip-col .equip-slot {
+  min-width: 0;
+  gap: 5px;
+}
+.window-character .equip-row {
+  gap: clamp(8px, 4cqi, 20px);
+  margin-top: 12px;
+}
+.window-character .equip-row .equip-slot {
+  gap: 4px;
+}
+.window-character .equip-name {
+  color: #bbaf94;
+  font-size: 12px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.window-character .equip-slot:has(button) .equip-name {
+  color: var(--text);
+}
+.window-character .equip-row .equip-name {
+  font-size: 11px;
+}
+.window-character .equip-slot .slot {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+.window-character .equip-row .slot {
+  width: 48px;
+  height: 48px;
+}
+.window-character .gear-imprint {
+  width: 65%;
+  height: 65%;
+  color: #a89776;
+  opacity: 0.75;
+  filter: drop-shadow(0 1px #000);
+}
+@container (max-width: 381px) {
+  .window-character .paperdoll {
+    --rail: 20%;
+  }
+  .window-character .equip-col .equip-slot {
+    flex-direction: column;
+    text-align: center;
+    gap: 2px;
+  }
+  .window-character .equip-col .equip-name {
+    font-size: 11px;
+  }
+  .window-character .gear-level {
+    font-size: 10px;
+    letter-spacing: 0.055em;
+  }
+}
+.window-character .specialisations {
+  border-block: 1px solid #b59a664d;
+  padding: 0 10px;
+  background: linear-gradient(90deg, #481c2266, #75192b44 50%, #481c2266);
+}
+.window-character .specialisations summary {
+  color: var(--accent);
+  padding: 12px 0;
+  font: 600 13px/1.4 var(--display);
+}
+.window-character .specialisations p {
+  line-height: 1.45;
+  margin: 0 0 12px;
+}
+.window-character .specialisations button {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  background: linear-gradient(140deg, #293e3c, #122125);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow:
+    inset 0 0 0 2px #122224,
+    inset 0 0 0 3px #efcd8a20;
+}
+.window-character .specialisations button[aria-pressed='true'] {
+  color: var(--up);
+  border-color: var(--up);
+}
+.window-character .specialisations button strong {
+  font: 600 14px/1.2 var(--display);
+}
+.window-character .specialisations button small {
+  color: #cfcbba;
+}
+.window-character .stats {
+  font-size: 14px;
+  margin-top: 16px;
+}
+.window-character .stats caption,
+.window-bank .subhead {
+  color: var(--accent);
+  text-align: center;
+  font: 600 14px/1.3 var(--display);
+  letter-spacing: 0.09em;
+  margin-bottom: 8px;
+}
+.window-character .stats tr:nth-child(odd) {
+  background: #ffffff06;
+}
+.window-character .stats th {
+  padding: 6px 9px;
+  color: var(--text);
+  width: 46%;
+}
+.window-character .stats td:nth-child(2) {
+  color: #f4dab0;
+  font-weight: 700;
+}
+.window-character .stats tr.stat-up td:nth-child(2) {
+  color: var(--up);
+}
+.window-character .stats tr.stat-down td:nth-child(2) {
+  color: var(--down);
+}
+.window-character .stats td:last-child {
+  width: 28%;
+  font-size: 13px;
+  padding-right: 10px;
+}
+
+/* Recessed brass-lined wells with a rarity-coloured light behind each item. */
+:is(.window-character, .window-inventory, .window-bank) .slot {
+  --well: #9d8254;
+  position: relative;
+  isolation: isolate;
+  padding: 0;
+  min-height: 0;
+  border: 1px solid #7f6a454f;
+  border-radius: 3px;
+  background: linear-gradient(135deg, #c9b17f10 0%, transparent 70%), #061013;
+  box-shadow:
+    inset 0 3px 8px #0008,
+    0 1px #f5cb7714;
+}
+.window-character .slot.empty {
+  background: radial-gradient(#323b394d, #050e12);
+  border-color: #8c765752;
+}
+:is(.window-character, .window-inventory, .window-bank) .slot::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 2px;
+  border-radius: 1px;
+  background:
+    linear-gradient(var(--well), var(--well)) top left / 6px 1px,
+    linear-gradient(var(--well), var(--well)) top left / 1px 6px,
+    linear-gradient(var(--well), var(--well)) bottom right / 6px 1px,
+    linear-gradient(var(--well), var(--well)) bottom right / 1px 6px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  opacity: 0.32;
+}
+:is(.window-inventory, .window-bank) .slot.empty::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  border: 1px solid #b99a5e26;
+  background: #b99a5e08;
+}
+.ui-root :is(.window-character, .window-inventory, .window-bank) .slot.filled {
+  --well: var(--quality);
+  background-color: #0d171d;
+  background-image:
+    radial-gradient(
+      ellipse at 50% 110%,
+      color-mix(in srgb, var(--quality) 32%, transparent),
+      transparent 90%
+    ),
+    linear-gradient(150deg, #fff1, transparent 55%);
+  box-shadow:
+    inset 0 2px 10px #030a0fb3,
+    0 2px 4px #03080f;
+  transition: box-shadow 0.14s ease;
+}
+:is(.window-character, .window-inventory, .window-bank) .slot.filled::before {
+  opacity: 0.8;
+}
+.ui-root
+  :is(.window-character, .window-inventory, .window-bank)
+  .slot.filled:is(:hover, :focus-visible, .selected) {
+  box-shadow:
+    inset 0 0 9px color-mix(in srgb, var(--quality) 32%, transparent),
+    0 0 6px #e4bb7555;
+  outline: 1px solid #ffe9b9;
+  outline-offset: 1px;
+}
+.ui-root .slot.filled .slot-icon {
+  width: 82%;
+  height: 82%;
+}
+.ui-root .slot.filled :is(.slot-qty, .slot-equipped, .slot-mark) {
+  padding: 1px 3px;
+  line-height: 1;
+  border-radius: 2px;
+  background: #081014cf;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff3cb;
+  z-index: 1;
+  text-shadow: 0 1px 2px #000;
+}
+.ui-root .slot.filled .slot-equipped {
+  font-size: 10px;
+  color: #a4d3ba;
+}
+.ui-root .slot.filled .slot-qty {
+  bottom: 3px;
+}
+.ui-root .slot.filled .slot-mark {
+  color: #f7c26a;
+}
+.ui-root .slot-wear {
+  position: absolute;
+  bottom: 1px;
+  left: 2px;
+  right: 2px;
+  height: 2px;
+  background: #632323;
+}
+.ui-root .slot-wear i {
+  display: block;
+  height: 100%;
+  background: #d9b577;
+}
+.ui-root .slot-wear[data-worn='true'] i {
+  background: #ef8b72;
+}
+.ui-root .slot-pending {
+  background: #091015a6;
+  z-index: 2;
+}
+
+/* The same lattice serves the bag, pouch, recovery chest and both vaults. */
+.ui-root :is(.window-inventory, .window-bank) .grid[data-container] {
+  display: grid;
+  padding: 8px;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  background: #060d11a6;
+  border: 1px solid #9b86594f;
+  box-shadow:
+    inset 0 0 18px #0009,
+    0 1px #f6d58b14;
+}
+.ui-root :is(.window-inventory, .window-bank) .grid .slot {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.ui-root :is(.window-inventory, .window-bank) .grid > p,
+.window-inventory .trading-post .market-empty {
+  grid-column: 1/-1;
+  text-align: center;
+  text-wrap: balance;
+  font:
+    italic 15px/1.5 Georgia,
+    serif;
+  color: #c6b697;
+  padding: 10px 12px;
+}
+:is(.window-inventory, .window-bank) .grid-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0 14px;
+  font-size: 13px;
+}
+.gear-capacity {
+  height: 5px;
+  flex: 1 1 50px;
+  background: #02090d;
+  border: 1px solid #826f494d;
+  box-shadow: 0 1px #efd19b11;
+  overflow: hidden;
+}
+.gear-capacity i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #845d2d, #ebc17a);
+}
+.gear-capacity[data-worn='true'] i {
+  background: #cd6d5c;
+}
+:is(.window-inventory, .window-bank, .dialogue) .wallet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0 2px;
+  padding: 9px 0;
+  background: linear-gradient(90deg, transparent, #c3904520, transparent);
+  border-block: 1px solid #b89d5938;
+  font: 600 17px/1.1 var(--body);
+  color: #ffdc94;
+  letter-spacing: 0.035em;
+}
+.wallet > span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.wallet svg {
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 1px 2px #000);
+}
+.window-bank .vault-seal {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  margin: 8px 0;
+  color: #dfbc79;
+}
+.window-bank .vault-seal svg {
+  width: 44px;
+  height: 38px;
+}
+.window-bank .vault-seal::before,
+.window-bank .vault-seal::after,
+.trading-post .market-heading::before,
+.trading-post .market-heading::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, #ba985a9c);
+}
+.window-bank .vault-seal::after,
+.trading-post .market-heading::after {
+  transform: scaleX(-1);
+}
+.ui-root .window-inventory .inventory-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.06fr) minmax(0, 1fr);
+  gap: 8px;
+  margin: 12px 0;
+}
+.window-inventory .inventory-tools label,
+.window-inventory .trading-post label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #d1c2a4;
+}
+#ui .window-inventory :is(.inventory-tools, .trading-post) :is(input, select) {
+  min-height: 44px;
+  padding-inline: 6px;
+  min-width: 0;
+  letter-spacing: normal;
+}
+.window-inventory .inventory-tools button {
+  grid-column: 1/-1;
+  min-height: 44px;
+}
+@container (max-width:347px) {
+  .ui-root .window-inventory .inventory-tools {
+    grid-template-columns: 1fr 1fr;
+  }
+  .window-inventory .inventory-tools label:first-child {
+    grid-column: 1/-1;
+  }
+  .ui-root .window-inventory .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.window-inventory .trading-post .market-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 12px 0;
+  color: var(--accent);
+  font: 600 16px/1.3 var(--display);
+  letter-spacing: 0.05em;
+}
+.window-inventory .market-heading svg {
+  width: 36px;
+  height: 36px;
+}
+.window-inventory .trading-post .secondary {
+  display: flex;
+  margin-left: auto;
+  justify-content: center;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+}
+.window-inventory .trading-post .secondary svg {
+  width: 14px;
+  height: 14px;
+}
+.window-inventory .trading-post .dialogue-quest {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 3px 12px;
+  padding: 12px;
+  margin-block: 10px;
+  border: 1px solid #8d774e6b;
+  border-left: 2px solid #ca9653;
+  background: linear-gradient(90deg, #aa804011, transparent), #060f13ab;
+}
+.window-inventory .trading-post .dialogue-quest strong {
+  grid-column: 2;
+  font: 600 15px/1.25 var(--display);
+}
+.window-inventory .trading-post .item-glyph {
+  grid-row: 1 / 3;
+  width: 46px;
+  height: 46px;
+  background: #071216b3;
+  border: 1px solid var(--quality, var(--border));
+  border-radius: 3px;
+}
+.window-inventory .trading-post .dialogue-quest p {
+  grid-column: 2;
+  overflow-wrap: anywhere;
+  margin: 0 0 8px;
+}
+.window-inventory .trading-post time {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.window-inventory .trading-post .dialogue-quest button {
+  grid-column: 1/-1;
+}
+.window-inventory .trading-post .dialogue-quest strong,
+.ui-root .tooltip :is(.tt-name, .tt-quality) {
+  color: var(--quality, var(--accent));
+  color: color-mix(in srgb, var(--quality, var(--accent)) 66%, #fff4db);
+}
+.window-inventory .trading-post .small {
+  font-size: 14px;
+  line-height: 1.42;
+}
+.window-inventory .trading-post button:not([role='tab']):not(.secondary) {
+  min-height: 44px;
+  box-shadow:
+    inset 0 0 0 2px #754c24,
+    inset 0 0 0 3px #fff1b5b0;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* The comparison and the selected item share the same engraved leaf. */
+.ui-root :is(.hover-tooltip, .details) {
+  padding: 14px;
+  box-sizing: border-box;
+  background: radial-gradient(ellipse at 50% 0, #243435, transparent 55%), #0d171bfa;
+  color: var(--text);
+  border: 1px solid #a99060;
+  border-radius: 3px;
+  box-shadow:
+    0 12px 36px #000a,
+    inset 0 0 0 2px #090f12,
+    inset 0 0 0 3px #a381483e;
+}
+.ui-root .tooltip {
+  font-size: 14px;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+.ui-root .tooltip .tt-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 16px/1.22 var(--display);
+  border-bottom: 1px solid #b6955755;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+}
+.ui-root .tooltip .tt-name .item-glyph {
+  flex: 0 0 40px;
+  height: 40px;
+  width: 40px;
+  border: 1px solid #c5ad7059;
+  border-radius: 3px;
+  background: #071216b3;
+  margin: 0;
+}
+.ui-root .tt-row {
+  gap: 8px;
+}
+.ui-root .tt-row span + span {
+  text-align: right;
+  color: #beb8a9;
+}
+.ui-root .tt-line.tt-condition {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 4px 0;
+}
+.ui-root .tt-desc {
+  font:
+    italic 14px/1.4 Georgia,
+    serif;
+  margin: 8px 0;
+  color: #cfb887;
+}
+.ui-root .tt-compare {
+  background: #0003;
+  border-color: #aa8b5652;
+  padding: 8px;
+}
+.ui-root .tt-compare-title {
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.ui-root .details .details-actions {
+  border-top: 1px solid #c3a27154;
+  margin-top: 10px;
+  padding-top: 10px;
+}
+.ui-root .details .details-actions .small {
+  flex-basis: 100%;
+  font-size: 13px;
+}
+.ui-root .details .details-actions button {
+  flex: 1 0 auto;
+  min-height: 44px;
+  font-size: 14px;
+}
+.ui-root .details .details-actions button[data-action]:not(.secondary),
+.ui-root .details [data-testid='use-remedy'] {
+  min-height: 44px;
+  flex: 1 0 100%;
+  width: 100%;
+  color: #ffe5b4;
+  border: 1px solid #b28755;
+  background: linear-gradient(#792d38, #441521);
+  box-shadow:
+    inset 0 0 0 2px #310f13,
+    inset 0 0 0 3px #d79c482b;
+  font: 600 15px/1.25 var(--display);
+}
+.ui-root .details .details-actions button.secondary,
+.window-inventory .trading-post .secondary,
+.window-inventory .inventory-tools button {
+  color: #ecc88d;
+  background: linear-gradient(150deg, #272927, #1a2021);
+  border-color: #866b46;
+  box-shadow: inset 0 0 0 2px #171c1d;
+}
+.ui-root .details .details-actions button[aria-pressed='true'] {
+  background: #342916;
+  color: #ffd179;
+}
+.ui-root .hover-tooltip {
+  width: min(285px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: hidden;
+}
+.ui-root .hover-tooltip .tooltip {
+  font-size: 13px;
+  line-height: 1.3;
+}

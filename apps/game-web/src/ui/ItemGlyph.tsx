@@ -1,7 +1,57 @@
+import { useState } from 'react';
 import type { ItemTemplate } from '@mmo/schemas';
 
-/** Small vector silhouettes stay legible at inventory-slot sizes and need no image download. */
+// Four rows of four, left to right in /relics.webp.
+function relicTile({ id, equipment, category }: ItemTemplate): number | undefined {
+  const type = equipment?.equipmentTypeId;
+  const slot = equipment?.slotType;
+  if (type === 'sword' || type === 'dagger') return 0;
+  if (type === 'staff' || type === 'wand') return 1;
+  if (type === 'bow' || type === 'crossbow') return 2;
+  if (type === 'shield') return 3;
+  if (slot === 'head') return 4;
+  if (slot === 'chest') return type === 'cloth' ? 6 : 5;
+  if (slot === 'cloak' || type === 'cloak') return 7;
+  if (slot === 'ring') return 8;
+  if (slot === 'necklace') return 9;
+  if (
+    slot === 'trinket' &&
+    id !== 'accessory.trinket.watchkeepers_compass' &&
+    id !== 'accessory.trinket.veiled_spires'
+  )
+    return 10;
+  if (category === 'consumable') return 11;
+  if (type === 'axe' || id.startsWith('tool.woodcutting')) return 12;
+  if (category === 'material' && /pelt|fur|hide/.test(id)) return 13;
+  if (category === 'material' && /ore|iron/.test(id)) return 14;
+  if (category === 'material' && /herb|bloom|leaf|reed/.test(id)) return 15;
+  return undefined;
+}
+
+/** Keep vector artwork for unique quest objects and as a fallback on failed downloads. */
 export function ItemGlyph({ template }: { template: ItemTemplate }) {
+  const [unavailable, setUnavailable] = useState(false);
+  const tile = relicTile(template);
+  if (tile !== undefined && !unavailable) {
+    return (
+      <svg
+        className="item-glyph relic-art"
+        aria-hidden="true"
+        focusable="false"
+        viewBox="0 0 64 64"
+        overflow="hidden"
+      >
+        <image
+          href="/relics.webp"
+          width="256"
+          height="256"
+          x={-(tile % 4) * 64}
+          y={-Math.floor(tile / 4) * 64}
+          onError={() => setUnavailable(true)}
+        />
+      </svg>
+    );
+  }
   const equipment = template.equipment;
   const type = equipment?.equipmentTypeId;
   const id = template.id;
@@ -264,15 +314,40 @@ export function ItemGlyph({ template }: { template: ItemTemplate }) {
     );
   else
     shape = (
-      <>
-        <path d="M17 10h32l-4 37H16Z" fill="#decba0" />
+      <g transform="rotate(12 32 32)">
+        <path d="M14 6Q5 7 9 17H46L47 6Z" fill="#916442" stroke="#432916" strokeWidth="2" />
+        <path d="M12 7C6 10 10 17 15 14" stroke="#e9b76f" strokeWidth="2" />
         <path
-          d="M17 10c-9-5-10 7-3 7h7m-5 30c-7 0-7 9 1 9h28c7 0 8-9 0-9M25 23h13m-14 7h14m-15 7h9"
-          stroke="#a88b5a"
+          d="M13 6H48Q55 7 52 23L50 28L52 30L48 51Q47 57 42 57H14L18 30L16 26L18 25Q20 7 13 6Z"
+          fill="#b78647"
+          stroke="#623b20"
           strokeWidth="2"
         />
-        <circle cx="38" cy="43" r="6" fill="#a66655" />
-      </>
+        <path
+          d="M18 7H48Q53 7 50 22L47 30L50 32L47 46L16 46L20 29L18 26L20 25Q23 10 18 7Z"
+          fill="#debb7d"
+        />
+        <path d="M20 8H46Q50 14 46 22L45 31L46 36L43 43H20L22 26Q26 12 20 8Z" fill="#f1d497" />
+        <path
+          d="M24 15H45M25 18H44M24 24H35M39 24H43M23 28H28M31 28H41M23 32H34M22 36H29"
+          stroke="#775131"
+          strokeWidth="1.5"
+        />
+        <path d="M13 7H47M20 9Q23 12 21 22" stroke="#ffebad" strokeWidth="2" />
+        <path
+          d="M43 57H12Q5 54 10 45H41Q37 55 43 57Z"
+          fill="#af7941"
+          stroke="#754422"
+          strokeWidth="1.5"
+        />
+        <path d="M10 48H39M10 50H38" stroke="#f7d795" strokeWidth="2" />
+        <path d="M42 43L37 58L32 52L26 56L33 41Z" fill="#7d1d21" stroke="#471518" />
+        <path d="M37 41L31 51" stroke="#de4530" strokeWidth="3" />
+        <circle cx="40" cy="40" r="9" fill="#9a241e" stroke="#5c2315" strokeWidth="1.6" />
+        <circle cx="40" cy="40" r="7" fill="#8f2116" stroke="#db4a2c" strokeWidth="2" />
+        <path d="M40 34L42 38L45 40L42 42L40 46L38 42L35 40L38 38Z" fill="#f08352" />
+        <path d="M33 38Q34 34 40 33" stroke="#ffad76" strokeWidth="1.4" />
+      </g>
     );
   return (
     <svg

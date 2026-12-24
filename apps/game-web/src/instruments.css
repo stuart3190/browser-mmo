@@ -1,0 +1,682 @@
+/* Painted icon sheets. All hits, labels and hotkeys stay on the original controls. */
+.emblem {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  pointer-events: none;
+  vertical-align: middle;
+  background: url('/instruments.webp') 0 0/400% 400%;
+  mix-blend-mode: screen;
+}
+[data-emblem='inventory'] {
+  background-position: 33.333% 0;
+}
+[data-emblem='bank'] {
+  background-position: 66.667% 0;
+}
+[data-emblem='quests'] {
+  background-position: 100% 0;
+}
+[data-emblem='party'] {
+  background-position: 0 33.333%;
+}
+[data-emblem='social'] {
+  background-position: 33.333% 33.333%;
+}
+[data-emblem='world'] {
+  background-position: 66.667% 33.333%;
+}
+[data-emblem='professions'] {
+  background-position: 100% 33.333%;
+}
+[data-emblem='journal'] {
+  background-position: 0 66.667%;
+}
+[data-emblem='book'] {
+  background-position: 33.333% 66.667%;
+}
+[data-emblem='compass'] {
+  background-position: 66.667% 66.667%;
+}
+[data-emblem='bell'] {
+  background-position: 100% 66.667%;
+}
+[data-emblem='coin'] {
+  background-position: 0 100%;
+}
+[data-emblem='crystal'] {
+  background-position: 33.333% 100%;
+}
+[data-emblem='wolf'] {
+  background-position: 66.667% 100%;
+}
+[data-emblem='help'] {
+  background-position: 100% 100%;
+}
+[data-spell='ability.common.attack'] {
+  --spell: 0 0;
+}
+[data-spell='ability.warrior.heavy_strike'] {
+  --spell: 33.333% 0;
+}
+[data-spell='ability.warrior.battle_strike'] {
+  --spell: 66.667% 0;
+}
+[data-spell='ability.warrior.shield_wall'] {
+  --spell: 100% 0;
+}
+[data-spell='ability.mage.firebolt'] {
+  --spell: 0 33.333%;
+}
+[data-spell='ability.mage.flame_burst'] {
+  --spell: 33.333% 33.333%;
+}
+[data-spell='ability.mage.frost_nova'] {
+  --spell: 66.667% 33.333%;
+}
+[data-spell='ability.ranger.quick_shot'] {
+  --spell: 0 66.667%;
+}
+[data-spell='ability.ranger.aimed_shot'] {
+  --spell: 33.333% 66.667%;
+}
+[data-spell='ability.ranger.piercing_shot'] {
+  --spell: 66.667% 66.667%;
+}
+[data-spell='ability.cleric.smite'] {
+  --spell: 100% 66.667%;
+}
+[data-spell='ability.cleric.mend'] {
+  --spell: 0 100%;
+}
+.ui-root .ability-bar .ability {
+  width: 66px;
+  height: 66px;
+  border: 1px solid transparent !important;
+  background:
+    linear-gradient(#050b0d, #17181a) padding-box,
+    var(--edge) border-box;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 0 0 2px #26180d,
+    0 0 0 2px #080c0e,
+    0 4px 10px #0007;
+  isolation: isolate;
+  transition:
+    box-shadow 0.15s,
+    translate 0.16s;
+}
+.ui-root .ability-bar .ability .glyph {
+  position: absolute;
+  inset: 3px;
+  width: auto;
+  height: auto;
+  border-radius: 2px;
+  margin: 0;
+  z-index: -1;
+}
+.ui-root .ability-bar .ability .glyph::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, #000e 0%, transparent 36%),
+    url('/spellbook.webp') var(--spell) / 400% 400% no-repeat;
+  box-shadow: inset 0 0 6px 2px #0007;
+  border-radius: inherit;
+}
+.ui-root .ability-bar .ability .glyph svg {
+  width: 76%;
+  height: 76%;
+}
+.ui-root .ability-bar .ability .ability-name {
+  position: absolute;
+  inset: auto 0 5px;
+  max-width: none;
+  letter-spacing: 0.01em;
+  font: 600 11px/1.14 var(--body);
+  color: #fff4db;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 4px #000;
+}
+.ui-root .ability-bar .ability kbd,
+.ui-root .ability-bar .ability .ability-cost,
+.ui-root .ability-bar .ability.locked .lock {
+  background: #111417e8;
+  color: #fce9bd;
+  font: 600 11px/1.3 var(--body);
+  border: 0;
+  padding: 0 4px;
+  min-width: 13px;
+  border-radius: 2px;
+  box-shadow: 0 1px 2px #0009;
+  top: 2px;
+  left: 2px;
+  right: auto;
+  bottom: auto;
+  box-sizing: border-box;
+}
+.ui-root .ability-bar .ability .ability-cost,
+.ui-root .ability-bar .ability.locked .lock {
+  right: 2px;
+  left: auto;
+  color: #e0eaff;
+}
+.ui-root .ability-bar .ability.locked .lock {
+  color: #e5c693;
+}
+.ui-root .ability-bar .ability.locked {
+  opacity: 1;
+  background: #11181c;
+  border-color: #7b705c !important;
+}
+.ui-root .ability-bar .ability.locked .glyph {
+  filter: saturate(0.38) brightness(0.63);
+}
+.ui-root .ability-bar .ability.locked .ability-name {
+  color: #cdc4b4;
+}
+.ui-root .ability-bar .ability.active {
+  box-shadow:
+    0 0 0 1px #fee5a3,
+    0 0 18px #fe9c33ac;
+}
+.ui-root .ability-bar .ability .cooldown-text {
+  font-size: 18px;
+  bottom: 34%;
+  color: white;
+}
+.ui-root .ability-bar .ability .cooldown {
+  background: #050a11bf;
+}
+.ui-root .quick-remedy {
+  border-radius: 5px;
+  border-color: #c09559;
+  color: #fff1ca;
+  text-shadow: 0 1px 3px #000;
+  font: 600 11px var(--body);
+  box-shadow:
+    0 0 0 2px #101010,
+    inset 0 0 0 2px #351f0d;
+  justify-content: flex-end;
+  background:
+    linear-gradient(0deg, #100706 3%, transparent 40%),
+    url('/spellbook.webp') 100% 33.333%/400% 400%;
+}
+.ui-root .quick-remedy .remedy-glyph {
+  display: none;
+}
+.ui-root .quick-remedy:disabled {
+  opacity: 1;
+  filter: saturate(0.52);
+}
+.quick-remedy .remedy-count,
+.quick-remedy kbd {
+  background: #080f13d9;
+  padding-inline: 4px;
+  font-size: 12px;
+}
+#ui .touch-buttons .ability-bar .ability {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+}
+#ui .touch-buttons .ability .glyph {
+  width: auto;
+  height: auto;
+  margin: 0;
+  border-radius: 50%;
+  inset: 1px;
+}
+#ui .touch-buttons .ability .ability-name {
+  bottom: 8px;
+  inset-inline: 0;
+  max-width: 100%;
+  font-size: 10px;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 5px #000;
+  transform: scaleX(0.9);
+  line-height: 1.2;
+}
+#ui .touch-buttons .ability-bar .ability :is(.ability-cost, .lock) {
+  inset: 2px 0 auto;
+  margin: auto;
+  width: max-content;
+  padding-inline: 5px;
+  font-size: 10px;
+}
+.ui-root .action-bar {
+  padding: 4px 9px 5px;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(0deg, #0c1316, #172222fa) padding-box,
+    var(--edge) border-box;
+  box-shadow:
+    0 4px 16px #010407b0,
+    inset 0 0 0 3px #070b0d,
+    inset 0 0 0 4px #53442d;
+  border-radius: 4px;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+.ui-root .action-bar button.action {
+  position: relative;
+  background: transparent;
+  border: 0;
+  color: #e7d8bb;
+  box-shadow: none;
+  border-radius: 0;
+  font: 600 13px/1.1 var(--body);
+  min-width: 0;
+  width: 68px;
+  min-height: 58px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px 0;
+  white-space: nowrap;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.ui-root .action-bar .action::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 1px;
+  inset-block: 6px;
+  background: linear-gradient(transparent, #bf955660, transparent);
+  pointer-events: none;
+}
+.ui-root .action-bar .action:first-child::after {
+  display: none;
+}
+.ui-root .action-bar .action .emblem {
+  width: 32px;
+  height: 32px;
+  filter: saturate(0.87);
+  transition: translate 0.18s;
+}
+.ui-root .action-bar .action kbd {
+  position: absolute;
+  top: 0;
+  right: 5px;
+  background: none;
+  border: 0;
+  font: 600 10px var(--body);
+  color: #c3b398;
+  padding: 0;
+  text-shadow: 0 1px 2px #000;
+}
+.ui-root .action-bar .action.active {
+  background: linear-gradient(0deg, #96704070, transparent 96%);
+  color: #fbe6ac;
+  box-shadow: inset 0 -2px 0 #f4cc85;
+}
+.ui-root .action-bar .action.active .emblem {
+  filter: drop-shadow(0 0 5px #f7ac5388);
+}
+@media (min-width: 881px) and (pointer: fine) {
+  .ui-root:not(.touch) .action-bar .action.attack {
+    position: absolute;
+    left: calc(100% + 7px);
+    bottom: 1px;
+    color: #fff0cd;
+    text-shadow: 0 1px 4px #000;
+    justify-content: flex-end;
+    min-height: 65px;
+    width: 64px;
+    padding: 4px 0;
+    background:
+      linear-gradient(transparent 28%, #2b0c09fc),
+      url('/spellbook.webp') 0 0/400% 400%;
+    border: 1px solid #ce9156;
+    box-shadow: 0 0 0 2px #110e09;
+  }
+  .ui-root:not(.touch) .action-bar .action.attack.active {
+    box-shadow:
+      0 0 0 2px #d4541e,
+      0 0 13px #f2491799;
+  }
+  .ui-root:not(.touch) .action-bar .action.attack::after {
+    display: none;
+  }
+}
+@media (max-width: 880px), (pointer: coarse) {
+  .ui-root .action-bar .action.attack {
+    display: none;
+  }
+}
+.ui-root :is(.journal-toggle, .controls-help) {
+  font: 600 13px var(--body);
+  letter-spacing: 0.03em;
+  color: #efdbac;
+  background: #0a1215e6;
+  box-shadow:
+    inset 0 0 0 2px #0d1216,
+    inset 0 0 0 3px #493c2980,
+    0 2px 8px #0004;
+  border: 1px solid #aa8b54a1;
+  padding: 8px 11px;
+  min-height: 0;
+  min-width: 96px;
+  box-sizing: border-box;
+  text-align: left;
+}
+.ui-root .controls-help {
+  left: 16px;
+  bottom: 62px;
+}
+.ui-root .controls-help summary {
+  list-style: none;
+}
+.ui-root .controls-help summary::-webkit-details-marker {
+  display: none;
+}
+.ui-root .controls-help[open] {
+  z-index: 2;
+  background: var(--inlay);
+  padding: 13px 18px;
+}
+.ui-root .controls-help p {
+  font: 400 14px/1.4 var(--body);
+  color: var(--text);
+}
+.ui-root :is(.journal-toggle, .controls-help) .emblem {
+  width: 19px;
+  height: 19px;
+  margin-right: 7px;
+}
+.ui-root .journal-toggle {
+  bottom: 16px;
+}
+.ui-root .log {
+  bottom: 64px;
+  z-index: 2;
+}
+.ui-root .prompt {
+  background: linear-gradient(90deg, transparent, #091115e6 10% 90%, transparent);
+  border: 0;
+  color: #f6dfa5;
+  font: 600 15px var(--body);
+  padding: 9px 30px;
+  box-shadow: none;
+  bottom: 118px;
+  text-shadow: 0 2px 2px #000;
+}
+@media (hover: hover) {
+  .ui-root .action-bar .action:hover {
+    background: linear-gradient(0deg, #95623647, transparent);
+    color: #fff5d1;
+  }
+  .ui-root .action-bar .action:hover .emblem {
+    translate: 0 -2px;
+    filter: brightness(1.15);
+  }
+  .ui-root .ability-bar .ability:enabled:hover {
+    box-shadow:
+      0 0 0 1px #eaca84,
+      0 0 15px #ffc45c75;
+    translate: 0 -2px;
+  }
+}
+@media (min-width: 881px) and (pointer: fine) {
+  .ui-root:not(.touch) {
+    --rack-gap: 242px;
+  }
+  .ui-root:not(.touch) .action-bar {
+    bottom: 17px;
+    gap: 0;
+  }
+  .ui-root:not(.touch) .action-bar .action:nth-child(4) {
+    margin-right: var(--rack-gap);
+  }
+  .ui-root:not(.touch):has(.quick-remedy) {
+    --rack-gap: 314px;
+  }
+  .ui-root:not(.touch) > .ability-bar {
+    bottom: 19px;
+    z-index: 1;
+    gap: 7px;
+  }
+  .ui-root:not(.touch):has(.quick-remedy) > .ability-bar {
+    left: calc(50% - 36px);
+  }
+  .ui-root:not(.touch) > .quick-remedy {
+    left: calc(50% + 80px);
+    bottom: 21px;
+    z-index: 1;
+  }
+  .ui-root:not(.touch):has(.window, .details, .dialogue) {
+    --rack-gap: 0px;
+  }
+  .ui-root:not(.touch):has(.window, .details, .dialogue) .action-bar .action:nth-child(4) {
+    margin-right: 0;
+  }
+}
+@media (max-width: 1130px) and (min-width: 881px) and (pointer: fine) {
+  .ui-root:not(.touch) .action-bar .action {
+    width: clamp(55px, 5.8vw, 64px);
+    font-size: 12px;
+  }
+  .ui-root .action-bar .action kbd {
+    display: none;
+  }
+  .ui-root .controls-help,
+  .ui-root .journal-log .journal-toggle {
+    min-width: 0;
+    padding: 5px;
+    left: 10px;
+  }
+  .ui-root .controls-help:not([open]) summary,
+  .ui-root .journal-toggle {
+    font-size: 0;
+  }
+  .ui-root :is(.journal-toggle, .controls-help) .emblem {
+    margin: 1px;
+    width: 22px;
+    height: 22px;
+  }
+}
+@media (max-width: 880px) and (pointer: fine) {
+  .ui-root:not(.touch) .ability-bar {
+    bottom: 97px;
+  }
+  .ui-root:not(.touch) .quick-remedy {
+    bottom: 98px;
+    left: calc(50% + 120px);
+  }
+  .ui-root:not(.touch) .prompt {
+    bottom: 176px;
+  }
+  .ui-root:not(.touch) .action-bar {
+    bottom: 10px;
+  }
+  .ui-root:not(.touch) .controls-help {
+    bottom: 108px;
+  }
+}
+@media (max-width: 720px), (pointer: coarse) {
+  #ui .ui-root .action-bar {
+    bottom: 4px;
+    left: 4px;
+    right: 4px;
+    transform: none;
+    max-width: none;
+    padding: 3px 4px;
+    gap: 0;
+    justify-content: space-evenly;
+  }
+  #ui .ui-root .action-bar .action {
+    flex: 1 1 0;
+    width: auto;
+    font: 600 clamp(10px, 2.83vw, 13px)/1 var(--body);
+    min-width: 0;
+    padding: 3px 0;
+    min-height: 46px;
+    gap: 2px;
+  }
+  #ui .ui-root .action-bar .action .emblem {
+    width: clamp(24px, 6.8vw, 30px);
+    height: clamp(24px, 6.8vw, 30px);
+  }
+  #ui .ui-root .action-bar .action kbd {
+    display: none;
+  }
+  #ui .ui-root .action-bar .action.attack {
+    display: none;
+  }
+  #ui .ui-root:not(.touch) .controls-help {
+    left: 8px;
+    top: 163px;
+    bottom: auto;
+    min-width: 0;
+  }
+  #ui .ui-root:not(.touch) .quick-remedy {
+    left: calc(50% + 102px);
+    bottom: 94px;
+    width: 49px;
+  }
+  #ui .ui-root:not(.touch) .ability-bar {
+    bottom: 85px;
+    gap: 4px;
+  }
+  #ui .ui-root:not(.touch) .ability-bar .ability {
+    width: 59px;
+    height: 59px;
+  }
+}
+.ui-root.touch .joystick {
+  background: radial-gradient(
+    #13221b6b,
+    #19252377 54%,
+    #b8995f66 55%,
+    #080e119c 57%,
+    #172326a1 65%,
+    #ac895eaf 67%,
+    #121a1be0 69%,
+    transparent 71%
+  );
+  border: 1px solid #f7dc8e83;
+  box-shadow: 0 2px 7px #08080a77;
+}
+.joystick::before,
+.joystick::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: 1px solid #d8b36f;
+  transform: rotate(45deg);
+  position: absolute;
+  top: 7%;
+  background: #101515ab;
+}
+.joystick::after {
+  bottom: 7%;
+  top: auto;
+}
+.ui-root.touch .joystick-knob {
+  background: radial-gradient(circle at 50% 38%, #54605b, #1e2829 70%);
+  border: 1px solid #f0d19b;
+  box-shadow:
+    0 3px 12px #0009,
+    inset 0 0 0 2px #152527,
+    inset 0 0 0 3px #ad915e;
+}
+.ui-root.touch .touch-btn,
+.ui-root.touch .quick-remedy {
+  border: 1px solid #dfb970;
+  box-shadow:
+    0 0 0 2px #231b14,
+    0 3px 9px #0007,
+    inset 0 0 0 3px #0004;
+  text-shadow: 0 1px 3px black;
+  color: #fae1ad;
+}
+.ui-root.touch .touch-btn.next-target {
+  background: radial-gradient(#364643, #0b191d);
+  font-size: 29px;
+}
+.ui-root.touch .touch-btn.attack {
+  background:
+    linear-gradient(#090e156b, #170b0780),
+    url('/spellbook.webp') 0 0/400% 400%;
+  font-weight: 700;
+}
+.ui-root.touch .touch-btn.attack.active {
+  box-shadow:
+    0 0 0 2px #e33823,
+    0 0 16px #e33c1a;
+  background-color: #750e06;
+}
+.ui-root.touch .touch-btn.interact {
+  background: radial-gradient(#524121, #171715);
+}
+.ui-root.touch .quick-remedy {
+  justify-content: center;
+  padding-top: 23px;
+}
+@media (pointer: coarse) and (max-height: 540px) {
+  #ui .touch-buttons .ability-bar .ability {
+    height: 54px;
+    width: 54px;
+  }
+  #ui .ui-root .action-bar .action {
+    min-height: 42px;
+  }
+}
+
+/* Give longer spell names room inside circular touch controls. */
+#ui .touch-buttons .ability .ability-name.compact-name {
+  left: -17%;
+  right: -17%;
+  max-width: none;
+  transform: scaleX(0.72);
+}
+#ui .ui-root.touch .target-frame .frame-title strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-width: 0;
+  line-height: 1.18;
+  white-space: normal;
+}
+@media (pointer: coarse) and (min-width: 601px) and (min-height: 541px) {
+  .mobile-display .fullscreen-return {
+    top: auto;
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+  }
+  #ui .ui-root.touch .target-frame {
+    max-width: 310px;
+  }
+}
+@media (pointer: coarse) and (max-width: 600px) and (min-height: 541px) {
+  #ui .ui-root.touch:has(.touch-btn.attack) .minimap {
+    bottom: 306px;
+  }
+}
+@media (pointer: coarse) and (max-height: 540px) and (max-width: 660px) {
+  #ui .ui-root.touch .touch-buttons {
+    grid-template-columns: auto auto auto;
+    grid-template-areas: '. interact target' 'abilities abilities attack';
+    column-gap: 7px;
+    row-gap: 5px;
+  }
+  #ui .ui-root.touch .quick-remedy {
+    bottom: 76px;
+    left: 133px;
+    width: 55px;
+    height: 55px;
+  }
+  .mobile-display .fullscreen-return {
+    left: 39%;
+  }
+  #ui .ui-root.touch .target-frame .attack-toggle {
+    display: none;
+  }
+}

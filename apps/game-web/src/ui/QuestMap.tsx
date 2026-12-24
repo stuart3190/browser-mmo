@@ -27,7 +27,11 @@ export function QuestMap({ track }: { track: (id: string) => void }) {
             ? 'In progress'
             : 'Locked';
     return (
-      <li key={q.id} data-chapter={q.id}>
+      <li
+        key={q.id}
+        data-chapter={q.id}
+        data-chapter-state={done(q) ? 'done' : active || available ? 'current' : 'locked'}
+      >
         <strong>{q.name}</strong>
         <div className={done(q) || active ? 'ready' : 'muted'}>
           {status} · Lv {q.minLevel}
@@ -51,11 +55,17 @@ export function QuestMap({ track }: { track: (id: string) => void }) {
   }
   return (
     <section className="quest-map small" aria-label="Story and side quests">
-      <p>
+      <p className="chapter-progress">
+        <span className="emblem" data-emblem="book" aria-hidden="true" />
         <strong>
           {story.filter(done).length} / {story.length} chapters
         </strong>{' '}
         · Level {state.character.level}
+        <progress
+          value={story.filter(done).length}
+          max={story.length}
+          aria-label="Completed chapters"
+        />
       </p>
       {stops.map((stop, i) => (
         <details

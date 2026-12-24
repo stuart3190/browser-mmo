@@ -834,6 +834,11 @@ systems added; external follow-ups remain separate from development and merge ga
 
 ### Bell Roads follow-ups, 2026-12-24
 
+- Physical phone GPU, heat, battery and frame pacing still need measurement. On this VPS
+  two simultaneous Chromium software-rendered sessions exceeded the 70-second screenshot
+  deadline in the journal after loading the map entries. Inspect interactive performance
+  on the intended devices separately from the automated browser checks.
+
 - The shared ruins are outdoor encounters. Only the Broken Vault has a private instance.
 - Character models and scenery are stylised original geometry. Some dungeon walls, markers,
   coastlines and distant terrain still use simple geometry. Weather does not simulate flooding,
@@ -888,7 +893,9 @@ systems added; external follow-ups remain separate from development and merge ga
 
 ## Next Recommended Task
 
-Playtest the Bell Roads campaign for pacing and challenge on real Android and desktop devices.
+Test a crowded village and a boss fight on a physical phone and desktop. Check screen cutouts,
+day and night readability, frame pacing, and low-end GPU cost with weather active. Playtest the
+Bell Roads campaign for pacing and challenge on real Android and desktop devices.
 Prioritise late Ranger encounters, early guidance and traversal time. Test on intended hosting with
 headroom before increasing the development connection ceiling. See the latest Current Work entry.
 
@@ -1469,3 +1476,28 @@ This entry supersedes earlier Greenvale-only scope and placeholder descriptions.
 The 21ecccc client release loaded all 25 preview zones with the same two characters, 45 items
 and four quest completions. The CI follow-up changes the release check and runner setup only.
 The deployed game code and database migrations are unchanged.
+
+## Current Work — Bell Roads visual pass, 2026-12-24
+
+- [x] Codex verified sign-in and selecting heroes at 1280×800 and emulated 390×844.
+      Local fresh Warrior and Mage sessions reached the village, equipment, inventory and
+      quest offers with no horizontal panel overflow. The atlas-backed controls, portraits,
+      compass, quest bearing and item inspections use the existing game state.
+- [x] Chromium component checks covered the 16 illustrated loot cells and vector fallback,
+      vaults, recovered gear, search, sorting, trade and equipment details with test inventory.
+      Layouts included 320×640, 390×844, 844×390, 1120×852 and 1366×720.
+- [x] WebGL previews covered the Greenvale square, regional roads, coastal buildings, dusk
+      and night lighting. Updated mobile and desktop instruments, journal panels, models,
+      pickups and indicators share the Bell Roads direction. Standard meshes remain in some
+      dungeons and distant terrain. Portraits depict each class, not the equipped items.
+- [x] Codex ran formatting, lint, typechecking, unit tests (265), content validation, the
+      production build, development-hook guard and asset check. Three new presentation
+      tests cover cleanup, shared geometry, target motion and projectile lifetime.
+- [x] Follow-up desktop and phone menu checks against the real local stack passed with
+      background scene rendering paused for screenshots. The desktop Warrior walked to
+      Maren and accepted Wolves at the Edge. The phone resized to landscape and tested
+      targeting. A separate touch harness checked 14 viewport sizes (320–1280 CSS pixels
+      wide) with simultaneous attack, gather and remedy buttons. The two installed app icons
+      now use the bell artwork and retain the existing manifest paths.
+- [ ] Verify the final combined preview on real hardware. This is client presentation work.
+      No authoritative game content, server rules, access settings or migrations changed.

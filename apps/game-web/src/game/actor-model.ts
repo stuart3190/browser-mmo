@@ -13,7 +13,10 @@ const sides = [-1, 1] as const;
 const ink = '#1d2230',
   hide = '#54342d',
   saddle = '#955838',
-  gold = '#e8ad59',
+  gold = '#f0bc70',
+  gleam = '#ffdfa0',
+  slate = '#273345',
+  pewter = '#b2c3cb',
   brass = '#a96632',
   silver = '#d4e1d9',
   steel = '#697889',
@@ -25,7 +28,7 @@ class Facets {
   private colors: number[] = [];
   private indices: number[] = [];
 
-  private face(color: Color3, a: Point, b: Point, c: Point, d?: Point) {
+  face(color: Color3, a: Point, b: Point, c: Point, d?: Point) {
     const j = this.vertices.length / 3;
     this.vertices.push(...a, ...b, ...c);
     this.indices.push(j, j + 1, j + 2);
@@ -36,6 +39,10 @@ class Facets {
     for (let i = 0; i < (d ? 4 : 3); i++) this.colors.push(color.r, color.g, color.b, 1);
   }
 
+  /** Flat thread, steel facets and inlays share the animated part's vertex buffer. */
+  panel(hex: string, a: Point, b: Point, c: Point, d?: Point) {
+    this.face(Color3.FromHexString(hex), a, b, c, d);
+  }
   private shape(
     hex: string,
     rings: Ring[],
@@ -116,6 +123,16 @@ class Facets {
     data.colors = this.colors;
     const normals: number[] = [];
     VertexData.ComputeNormals(this.vertices, this.indices, normals);
+    // The light catches the ridges of the fabric and burnished steel. Undercuts
+    // stay cool even in the diffuse nighttime lighting.
+    for (let i = 0, j = 0; i < normals.length; i += 3, j += 4) {
+      const up = normals[i + 1]!,
+        side = normals[i]!;
+      const value = 0.965 + up * 0.18 + side * 0.054;
+      this.colors[j] = Math.min(1, this.colors[j]! * value);
+      this.colors[j + 1] = Math.min(1, this.colors[j + 1]! * value);
+      this.colors[j + 2] = Math.min(1, this.colors[j + 2]! * (value + Math.max(0, -up) * 0.09));
+    }
     data.normals = normals;
     data.applyToMesh(mesh);
   }
@@ -153,17 +170,30 @@ export type Costume =
   | 'villager'
   | 'survey';
 const dyes: Record<Costume, string> = {
-  warrior: '#9c3744',
-  mage: '#65499d',
-  ranger: '#287060',
-  cleric: '#efdcaf',
+  warrior: '#b02e3e',
+  mage: '#7044a4',
+  ranger: '#277557',
+  cleric: '#f3e1c1',
   sentinel: '#78372c',
   outlaw: '#842e28',
   merchant: '#a36229',
   guard: '#38638c',
-  elder: '#374777',
+  elder: '#314276',
   villager: '#497360',
   survey: '#49848b',
+};
+const velvets: Record<Costume, string> = {
+  warrior: '#580f27',
+  mage: '#331c5e',
+  ranger: '#103838',
+  cleric: '#946651',
+  sentinel: '#3d1a2f',
+  outlaw: '#391520',
+  merchant: '#552a1b',
+  guard: '#1e324c',
+  elder: '#1c213c',
+  villager: '#26443e',
+  survey: '#243944',
 };
 const glow: Partial<Record<Costume, string>> = {
   mage: '#93deff',
@@ -252,16 +282,49 @@ function garb(f: Facets, c: Costume) {
         [0.689, 0.27, 0.309],
       ]);
     if (armour) f.bar(gold, [0, 0.6, 0.298], [0, 0.477, 0.294], 0.035, 0.027);
-    if (isAster || c === 'warrior') {
-      for (let i = -2; i <= 2; i++)
-        f.bar(
-          isAster ? gold : '#be4554',
-          [0, 0.73, -0.135],
-          [i * (isAster ? 0.163 : 0.03), 1.18 - Math.abs(i) * 0.055, -0.23],
-          0.079,
-          0.019,
-          5,
-        );
+    if (armour) {
+      // Open visor and overlapping cheek guards, brass comb and raised swept plume.
+      for (const x of sides) {
+        f.bar(slate, [x * 0.177, 0.67, 0.152], [x * 0.175, 0.398, 0.207], 0.087, 0.047);
+        f.bar(gold, [x * 0.208, 0.671, 0.219], [x * 0.157, 0.42, 0.256], 0.022, 0.014, 5);
+        f.oval(gold, [x * 0.248, 0.617, 0.042], 0.036, 0.084, 0.084, 6);
+        f.bar(gleam, [x * 0.215, 0.666, 0.196], [0, 0.63, 0.316], 0.027, 0.02);
+      }
+      f.loft(ink, [
+        [0.402, 0.145, 0.144, 0, 0.117],
+        [0.515, 0.18, 0.167, 0, 0.117],
+      ]);
+      f.oval(slate, [0, 0.464, 0.271], 0.123, 0.079, 0.047);
+      for (let j = -1; j <= 1; j++)
+        f.bar(pewter, [0.063 * j, 0.48, 0.319], [0.052 * j, 0.431, 0.312], 0.012);
+      f.bar(gold, [0, 0.923, -0.096], [0, 0.68, 0.259], 0.042, 0.022);
+      f.oval(gleam, [0, 0.969, -0.088], 0.105, 0.123, 0.115);
+      if (isAster) {
+        for (let i = -2; i <= 2; i++)
+          f.bar(
+            gold,
+            [0, 0.73, -0.135],
+            [i * 0.195, 1.29 - Math.abs(i) * 0.071, -0.23],
+            0.09,
+            0.012,
+            5,
+          );
+      } else if (c === 'warrior') {
+        for (let i = -1; i <= 1; i++) {
+          const a: Point = [0, 0.98, -0.065],
+            b: Point = [i * 0.074, 1.199 - 0.036 * Math.abs(i), -0.17],
+            d: Point = [i * 0.11, 1.173 - 0.065 * Math.abs(i), -0.417],
+            e: Point = [i * 0.16, 0.915 - 0.137 * Math.abs(i), -0.62];
+          const tint = i === 0 ? '#e44b42' : '#9b2031';
+          f.bar(cloth, a, b, 0.055, 0.095, 6);
+          f.bar(tint, b, d, 0.099, 0.082, 6);
+          f.bar(tint, d, e, 0.086, 0.005, 6);
+        }
+      }
+    } else if (robe) {
+      for (const x of sides)
+        f.bar(trim, [x * 0.226, 0.664, 0.194], [x * 0.192, 0.402, 0.191], 0.025, 0.012);
+      f.oval(glow[c] ?? gleam, [0, 0.695, 0.289], 0.054, 0.089, 0.04, 5);
     }
   }
   for (const x of sides)
@@ -279,8 +342,60 @@ function garb(f: Facets, c: Costume) {
     [0.422, 0.256, 0.24],
   ]);
   f.oval(glow[c] ?? gold, [0, 0.248, 0.272], 0.071, 0.095, 0.037, 5);
+  if (armour || robe || c === 'ranger') {
+    // A shaped gorget and a contrasting fur or feather mantle.
+    const ruff = c === 'ranger' ? '#623d26' : armour ? '#8b633f' : velvets[c];
+    const tips = armour ? '#eac28b' : c === 'ranger' ? '#c79256' : cloth;
+    f.loft(
+      ruff,
+      [
+        [0.19, 0.371, 0.248, 0, -0.048],
+        [0.33, 0.439, 0.317, 0, -0.065],
+        [0.43, 0.286, 0.261, 0, -0.058],
+      ],
+      11,
+    );
+    for (let i = 0; i <= 12; i++) {
+      const u = Math.PI * ((i / 12) * 1.25 - 0.125),
+        x = Math.cos(u),
+        z = -Math.sin(u);
+      const depth = 0.155 + (i % 2 === 0 ? 0.04 : 0);
+      f.bar(
+        i % 2 === 0 ? tips : ruff,
+        [x * 0.312, 0.37, z * 0.204 - 0.043],
+        [x * 0.455, 0.34 - depth, z * 0.328 - 0.071],
+        0.105,
+        0.013,
+        5,
+      );
+    }
+    f.bar(trim, [-0.188, 0.331, 0.209], [0, 0.25, 0.285], 0.033, 0.018);
+    f.bar(trim, [0.188, 0.331, 0.209], [0, 0.25, 0.285], 0.033, 0.018);
+  }
+  if (c === 'elder') {
+    for (const x of sides) {
+      f.bar('#e3d4b0', [x * 0.21, 0.727, 0.092], [x * 0.21, 0.422, 0.14], 0.095, 0.038, 5);
+      f.bar('#9b8574', [x * 0.13, 0.591, 0.262], [x * 0.035, 0.608, 0.32], 0.028, 0.021);
+      f.bar(gold, [x * 0.214, 0.175, 0.19], [x * 0.12, -0.61, 0.257], 0.021);
+    }
+    f.oval('#dcac87', [0, 0.55, 0.287], 0.048, 0.057, 0.065, 5);
+  }
+  if (c === 'merchant' || c === 'survey') {
+    f.bar(ink, [-0.304, 0.702, 0.056], [-0.399, 1.051, -0.082], 0.018, 0.013);
+    f.bar(
+      c === 'merchant' ? '#cf4643' : '#f6e4a2',
+      [-0.356, 0.784, 0.009],
+      [-0.421, 1.103, -0.08],
+      0.076,
+      0.007,
+    );
+    f.oval(gold, [-0.302, 0.746, 0.049], 0.065, 0.054, 0.045);
+    f.bar(hide, [-0.26, 0.127, -0.453], [0.286, 0.127, -0.453], 0.113, 0.127);
+    for (const x of sides)
+      f.bar(trim, [x * 0.156, 0.127, -0.453], [x * 0.185, 0.127, -0.453], 0.132);
+  }
   if (c === 'ranger') {
-    f.bar(hide, [-0.205, -0.24, -0.36], [0.255, 0.418, -0.36], 0.094, 0.139);
+    f.bar(hide, [-0.205, -0.24, -0.53], [0.255, 0.418, -0.35], 0.094, 0.139);
     for (let j = 0; j < 3; j++) {
       const x = 0.345 + j * 0.062;
       f.bar(bone, [0.215 + j * 0.064, 0.41, -0.36], [x, 0.65 - j * 0.03, -0.36], 0.014);
@@ -295,33 +410,71 @@ function garb(f: Facets, c: Costume) {
     }
   }
 }
-function cloak(f: Facets, cloth: string) {
-  // Overlapping folds give the rear view a moving split hem.
-  for (let i = -2; i <= 2; i++) {
-    const x = i * 0.137,
-      length = 1.13 - Math.abs(i) * 0.075,
-      z = -0.14 - (i % 2 === 0 ? 0.054 : 0);
-    f.loft(
-      cloth,
-      [
-        [-length, 0.117, 0.054, x * 1.31, z],
-        [-0.54, 0.111, 0.063, x, -0.121],
-        [0, 0.093, 0.076, x * 0.78, -0.056],
-      ],
-      6,
-    );
-    f.bar(
-      gold,
-      [x * 1.31 - 0.088, -length + 0.057, z - 0.045],
-      [x * 1.31 + 0.088, -length + 0.057, z - 0.045],
-      0.014,
-    );
-  }
-  for (const x of sides) {
-    f.bar(gold, [0, -0.55, -0.216], [x * 0.156, -0.315, -0.202], 0.021);
-    f.bar(gold, [x * 0.156, -0.315, -0.202], [0, -0.159, -0.173], 0.021);
+function cloak(f: Facets, c: Costume) {
+  const cloth = dyes[c],
+    shadow = velvets[c];
+  const simple = c === 'merchant' || c === 'villager' || c === 'survey' || c === 'outlaw';
+  const trim = simple ? '#c29259' : c === 'ranger' || c === 'mage' ? silver : gold;
+  const length = c === 'ranger' ? 0.85 : simple ? 0.75 : 1.18;
+  // Local coordinates across the mantle and from its clasp down to a scalloped hem.
+  const at = (s: number, t: number, lift = 0): Point => {
+    const edge = Math.abs(s),
+      fold = Math.cos(s * Math.PI * 5);
+    return [
+      s * (0.345 + t * 0.194),
+      -length * t + Math.pow(t, 3) * (0.14 * edge - 0.034 * fold),
+      -0.093 - 0.143 * t + 0.155 * s * s - 0.057 * (0.35 + 0.65 * t) * fold - lift,
+    ];
+  };
+  const strip = (t: number, end: number, color?: string) => {
+    for (let j = 0; j < 20; j++) {
+      const x = j * 0.1 - 1;
+      const a = at(x, t),
+        b = at(x + 0.1, t),
+        d = at(x, end),
+        e = at(x + 0.1, end);
+      const shade = j % 4 === 1 || j % 4 === 2 ? cloth : shadow;
+      f.panel(color ?? shade, d, e, b, a);
+      f.panel(color ? brass : shadow, a, b, e, d);
+    }
+  };
+  strip(0, 0.16, shadow);
+  strip(0.16, 0.193, trim);
+  strip(0.193, 0.44);
+  strip(0.44, 0.73);
+  strip(0.73, 0.871);
+  strip(0.871, 0.886, trim);
+  strip(0.886, 0.924, shadow);
+  strip(0.924, 0.967, trim);
+  strip(0.967, 1, shadow);
+  // The raised emblem is readable from behind at the default orbit distance.
+  if (!simple) {
+    const enamel = c === 'cleric' ? '#295864' : shadow;
+    const thread = (a: number, b: number, d: number, e: number, width: number, color = trim) => {
+      f.bar(color, at(a, b, 0.064), at(d, e, 0.064), width, width, 4);
+    };
+    for (const x of sides) {
+      thread(x * 0.97, 0.19, x * 0.97, 0.92, 0.014);
+      thread(0, 0.29, x * 0.39, 0.48, 0.024);
+      thread(x * 0.39, 0.48, 0, 0.715, 0.026);
+      if (c === 'warrior' || c === 'guard' || c === 'sentinel') {
+        thread(x * 0.39, 0.48, x * 0.65, 0.385, 0.035);
+        thread(x * 0.46, 0.515, x * 0.62, 0.46, 0.016, gleam);
+        thread(x * 0.256, 0.593, x * 0.48, 0.59, 0.015);
+      } else if (c === 'ranger') {
+        thread(0, 0.59, x * 0.26, 0.39, 0.028);
+      } else {
+        thread(x * 0.52, 0.48, x * 0.71, 0.48, 0.024);
+        thread(x * 0.34, 0.627, x * 0.49, 0.701, 0.018);
+      }
+    }
+    f.oval(enamel, at(0, 0.486, 0.06), 0.104, 0.119, 0.017, 6);
+    f.oval(glow[c] ?? gleam, at(0, 0.485, 0.092), 0.044, 0.073, 0.019, 4);
+    thread(0, 0.708, 0, 0.795, 0.023);
+    if (c === 'warrior' || c === 'sentinel') thread(0, 0.235, 0, 0.428, 0.021, gleam);
   }
 }
+
 function heroLimb(f: Facets, c: Costume, arm: boolean) {
   const armoured = ['warrior', 'guard', 'sentinel'].includes(c),
     edge = armoured ? gold : saddle;
@@ -336,9 +489,55 @@ function heroLimb(f: Facets, c: Costume, arm: boolean) {
       ],
       6,
     );
+    if (armoured) {
+      f.loft(
+        slate,
+        [
+          [-0.118, 0.207, 0.239],
+          [0.053, 0.229, 0.245],
+          [0.15, 0.169, 0.207],
+          [0.185, 0.048, 0.114],
+        ],
+        8,
+      );
+      f.loft(
+        c === 'sentinel' ? brass : '#819aaa',
+        [
+          [-0.042, 0.23, 0.248],
+          [0.076, 0.209, 0.245],
+          [0.148, 0.182, 0.22],
+          [0.197, 0.057, 0.093],
+        ],
+        8,
+      );
+      for (const h of [-0.117, -0.04])
+        f.loft(
+          gold,
+          [
+            [h, 0.243, 0.257],
+            [h + 0.035, 0.234, 0.258],
+          ],
+          8,
+        );
+      f.loft(
+        gleam,
+        [
+          [0.175, 0.134, 0.173],
+          [0.212, 0.052, 0.089],
+        ],
+        8,
+      );
+      for (const dir of sides) f.oval(gold, [0, 0.049, dir * 0.226], 0.061, 0.077, 0.024, 5);
+      f.bar(slate, [0, -0.115, 0.011], [0, -0.287, 0.048], 0.137, 0.125);
+    }
     f.bar(armoured ? steel : hide, [0, -0.281, 0.02], [0, -0.55, 0.194], 0.125, 0.084);
     f.bar(edge, [0, -0.47, 0.141], [0, -0.515, 0.173], 0.106, 0.103);
     f.oval(hide, [0, -0.578, 0.21], 0.1, 0.108, 0.113);
+    if (armoured) {
+      f.bar(pewter, [0, -0.305, 0.023], [0, -0.372, 0.082], 0.138, 0.127);
+      f.bar(slate, [0, -0.37, 0.082], [0, -0.472, 0.143], 0.125, 0.11);
+      f.bar(gleam, [0, -0.39, 0.09], [0, -0.41, 0.123], 0.128, 0.124);
+    }
   } else {
     f.bar(ink, [0, 0, 0], [0, -0.437, 0.016], 0.135, 0.102);
     f.bar(hide, [0, -0.327, 0.004], [0, -0.678, 0], 0.126, 0.105);
@@ -367,6 +566,8 @@ function arms(f: Facets, c: Costume, armed: boolean) {
         f.bar(brass, [0, 0, 0], [0, x * 0.35, 0.11], 0.044, 0.036);
         f.bar(gold, [0, x * 0.35, 0.11], [0, x * 0.66, -0.13], 0.039, 0.017);
         f.bar(bone, [0, x * 0.66, -0.13], [0, 0, -0.185], 0.009);
+        f.bar(silver, [0, x * 0.544, -0.032], [0, x * 0.734, -0.108], 0.033, 0.009, 5);
+        f.bar(hide, [0, x * 0.16, 0.047], [0, x * 0.48, 0.169], 0.045, 0.015, 5);
       }
   } else if ((glow[c] && c !== 'sentinel') || c === 'survey') {
     const rune = glow[c] ?? gold;
@@ -375,16 +576,64 @@ function arms(f: Facets, c: Costume, armed: boolean) {
     f.oval(rune, [0, 1.09, 0.22], 0.121, 0.19, 0.111, 5);
     for (const x of sides)
       f.bar(gold, [0, 0.896, 0.179], [x * 0.157, 1.142, 0.24], 0.047, 0.014, 5);
+    for (let j = 0; j < 3; j++)
+      f.bar(
+        gold,
+        [0, 0.417 + j * 0.094, 0.108 + j * 0.014],
+        [0, 0.45 + j * 0.094, 0.114 + j * 0.014],
+        0.057,
+        0.054,
+        6,
+      );
+    f.oval(gleam, [0, 0.894, 0.183], 0.087, 0.096, 0.092, 6);
+    for (const x of sides) {
+      f.bar(brass, [x * 0.152, 1.13, 0.24], [x * 0.087, 1.319, 0.244], 0.033, 0.008);
+      if (c === 'mage' || c === 'cleric') {
+        f.bar(gleam, [x * 0.05, 0.908, 0.19], [x * 0.232, 1.072, 0.217], 0.023, 0.017);
+        f.bar(gleam, [x * 0.232, 1.072, 0.217], [0, 1.359, 0.214], 0.02, 0.01);
+      }
+    }
     if (c === 'cleric') f.bar(bone, [-0.241, 1.067, 0.23], [0.241, 1.067, 0.23], 0.039);
   } else if (c === 'merchant' || c === 'villager') {
     f.oval(saddle, [0, -0.173, 0], 0.155, 0.21, 0.17);
     f.bar(gold, [0, -0.047, 0], [0, -0.086, 0], 0.118);
   } else if (armed || c !== 'warrior') {
-    f.bar(hide, [0, -0.049, -0.15], [0, 0.088, 0.185], 0.046);
-    f.bar(gold, [-0.204, 0.088, 0.185], [0.204, 0.088, 0.185], 0.039);
-    const tip = c === 'sentinel' ? 1.355 : 0.97;
-    f.bar(silver, [0, 0.088, 0.185], [0, tip * 0.4, tip], 0.104, 0.058, 4);
-    f.bar(bone, [0, tip * 0.4, tip], [0, tip * 0.43, tip + 0.189], 0.059, 0.004, 4);
+    const l = c === 'sentinel' ? 1.45 : 1.12;
+    f.bar(hide, [-0.066, -0.153, -0.155], [0.061, 0.167, 0.16], 0.05);
+    f.oval(gold, [-0.066, -0.153, -0.155], 0.078, 0.081, 0.076, 6);
+    f.bar(gold, [-0.17, 0.173, 0.151], [0.278, 0.173, 0.151], 0.036, 0.047);
+    for (const x of sides)
+      f.bar(
+        gleam,
+        [0.052 + x * 0.135, 0.173, 0.151],
+        [0.083 + x * 0.258, 0.236, 0.201],
+        0.049,
+        0.017,
+      );
+    f.oval(brass, [0.056, 0.18, 0.148], 0.113, 0.098, 0.082, 6);
+    f.oval('#b2f6e9', [0.056, 0.18, 0.078], 0.052, 0.056, 0.034, 5);
+    const path = (t: number, x = 0, y = 0): Point => [
+      0.061 + 0.38 * t * l + x,
+      0.184 + 0.78 * t * l + y,
+      0.165 + 0.564 * t * l - y,
+    ];
+    for (const side of sides) {
+      for (const face of sides) {
+        const edge = side === 1 ? '#87b6cd' : '#d2effa';
+        const root = path(0, 0, 0.026 * face),
+          mid = path(0.833, 0, 0.019 * face);
+        const a = path(0, 0.094 * side),
+          b = path(0.833, 0.068 * side);
+        if (side === face) {
+          f.panel(edge, root, mid, b, a);
+          f.panel(gleam, mid, path(1), b);
+        } else {
+          f.panel(edge, root, a, b, mid);
+          f.panel(gleam, mid, b, path(1));
+        }
+      }
+    }
+    f.bar(pewter, path(0.082, 0, 0.024), path(0.64, 0, 0.024), 0.016, 0.007);
   } else f.oval(steel, [0, 0, 0], 0.115, 0.123, 0.113);
 }
 
@@ -450,6 +699,44 @@ function beastBody(f: Facets, k: Rig, theme: string) {
     if (k === 'hart')
       for (const x of sides)
         f.oval(pale, [x * (i < 3 ? 0.29 : 0.243), 0.143, z - 0.086], 0.03, 0.04, 0.046, 5);
+  }
+  if (k === 'wolf' || heavy) {
+    // Long guard hairs form a contrasting nape and a pointed, layered ruff.
+    for (let i = 0; i < 6; i++) {
+      const z = 0.546 - i * 0.168,
+        width = 0.3 - 0.023 * i;
+      const rise = 0.36 - i * 0.022;
+      f.bar(
+        i < 4 ? dark : fur,
+        [0, rise - 0.045, z],
+        [0, rise + 0.15 - i * 0.012, z - 0.211],
+        0.142,
+        0.016,
+        5,
+      );
+      for (const x of sides) {
+        f.bar(
+          i % 2 === 0 ? dark : fur,
+          [x * width * 0.55, rise - 0.173, z],
+          [x * width * 0.951, rise + 0.014, z - 0.22],
+          0.121,
+          0.009,
+          5,
+        );
+        if (i < 3) {
+          f.bar(
+            i === 1 ? fur : pale,
+            [x * 0.218, 0.136, z],
+            [x * 0.367, -0.138, z - 0.242],
+            0.105,
+            0.012,
+            5,
+          );
+          f.bar(dark, [x * 0.141, -0.097, z], [x * 0.221, -0.184, z - 0.212], 0.085, 0.004, 4);
+        }
+      }
+    }
+    f.bar(dark, [0, 0.145, -0.566], [0.073, -0.037, -0.987], 0.101, 0.028, 6);
   }
   if (heavy || k === 'hart') f.oval(pale, [0, 0.065, -0.682], 0.12, 0.16, 0.133);
   else {
@@ -524,6 +811,13 @@ function beastHead(f: Facets, k: Rig, theme: string) {
     }
     f.oval(dark, [x * w * 0.737, 0.068, 0.154], 0.067, 0.052, 0.051);
     f.oval(eye, [x * w * 0.776, 0.079, 0.192], 0.047, 0.033, 0.035, 5);
+    if (k === 'wolf') {
+      f.bar(dark, [x * 0.086, 0.106, 0.222], [x * 0.214, 0.172, 0.018], 0.035, 0.068, 5);
+      f.bar(pale, [x * 0.108, -0.049, 0.183], [x * 0.364, -0.151, -0.087], 0.09, 0.021, 5);
+      f.bar(fur, [x * 0.125, 0.105, 0.076], [x * 0.396, -0.031, -0.123], 0.126, 0.015, 6);
+      f.bar(ink, [x * 0.106, -0.127, 0.148], [x * 0.086, -0.149, 0.423], 0.032, 0.022);
+      f.oval(eye, [x * 0.164, 0.061, 0.221], 0.033, 0.028, 0.028, 5);
+    }
     if (hart || theme === 'bracken') {
       f.bar(bone, [x * 0.065, 0.15, 0], [x * 0.276, 0.495, -0.114], 0.046, 0.034);
       f.bar(bone, [x * 0.276, 0.495, -0.114], [x * 0.328, 0.776, -0.065], 0.038, 0.005);
@@ -636,6 +930,12 @@ function idol(f: Facets, theme: string, floating: boolean) {
       f.bar(metal, [x * 0.205, 0.725, 0], [x * 0.294, 1.141, -0.07], 0.091, 0.005);
       f.oval(rune, [x * 0.102, 0.548, 0.269], 0.066, 0.042, 0.035, 5);
     }
+    for (const x of sides) {
+      f.bar(rune, [x * 0.338, 0.314, 0.171], [x * 0.07, 0.015, 0.364], 0.021, 0.018);
+      f.bar(edge, [x * 0.354, 0.321, -0.048], [0, -0.189, -0.382], 0.084, 0.052);
+      f.bar(rune, [x * 0.168, 0.433, 0.178], [x * 0.276, 0.284, 0.219], 0.024, 0.034);
+      f.bar(edge, [x * 0.166, 0.721, 0.0], [x * 0.468, 1.014, -0.219], 0.052, 0.009);
+    }
     f.oval(rune, [0, 0.014, 0.373], 0.135, 0.229, 0.083, 4);
   }
 }
@@ -689,6 +989,49 @@ const heightOf: Record<Rig, number> = {
   scorpion: 0.354,
 };
 
+/** Shared feathered contact shadow. Alpha falls off quadratically from the feet. */
+function buildShadow(mesh: Mesh) {
+  const scene = mesh.getScene();
+  let library = models.get(scene);
+  if (!library) models.set(scene, (library = new Map()));
+  const existing = library.get('contact');
+  if (existing && !existing.isDisposed()) {
+    existing.applyToMesh(mesh);
+    return;
+  }
+  const positions: number[] = [],
+    indices: number[] = [],
+    colors: number[] = [],
+    normals: number[] = [];
+  const n = 20;
+  for (const [radius, alpha] of [
+    [0, 0.82],
+    [0.21, 0.618],
+    [0.41, 0.38],
+    [0.64, 0.174],
+    [1, 0],
+  ] as const) {
+    for (let j = 0; j < n; j++) {
+      const ix = positions.length / 3,
+        p = (j * 2 * Math.PI) / n;
+      positions.push(Math.cos(p) * radius, 0, Math.sin(p) * radius);
+      normals.push(0, 1, 0);
+      colors.push(1, 1, 1, alpha);
+      if (ix >= n) {
+        const next = ix + (j === n - 1 ? 1 - n : 1);
+        indices.push(ix, next, ix - n, next, next - n, ix - n);
+      }
+    }
+  }
+  const data = new VertexData();
+  data.positions = positions;
+  data.indices = indices;
+  data.colors = colors;
+  data.normals = normals;
+  data.applyToMesh(mesh);
+  library.set('contact', mesh.geometry!);
+}
+
 /** Animation is cosmetic. Server events drive hits, targets, movement and death. */
 export class ActorModel {
   readonly mesh: Mesh;
@@ -721,24 +1064,25 @@ export class ActorModel {
 
     this.mesh = new Mesh(id, scene);
     this.paint = new StandardMaterial(id + '_facets', scene);
-    this.paint.specularColor = new Color3(0.036, 0.032, 0.031);
+    this.paint.specularColor = new Color3(0.069, 0.061, 0.052);
+    this.paint.specularPower = 26;
     this.mesh.material = this.paint;
     this.mesh.position.y = this.standingY;
     this.mesh.scaling.setAll(this.scale);
     if (this.kind === 'warden') this.mesh.scaling.x *= 1.65;
     const quadruped = !['hero', 'warden', 'lantern'].includes(this.kind);
-    this.shadow = MeshBuilder.CreateDisc(
-      id + '_shadow',
-      { radius: (quadruped ? 0.72 : 0.56) * this.scale, tessellation: 16 },
-      scene,
-    );
-    this.shadow.rotation.x = Math.PI / 2;
-    this.shadow.scaling.x = quadruped ? 0.727 : this.kind === 'warden' ? 1.42 : 1;
+    this.shadow = new Mesh(id + '_shadow', scene);
+    buildShadow(this.shadow);
+    const rx = this.kind === 'warden' ? 1.28 : quadruped ? 0.788 : 0.836;
+    const rz = quadruped ? 1.282 : 0.755;
+    this.shadow.scaling.set(rx * this.scale, 1, rz * this.scale);
     this.shadow.isPickable = false;
+    this.shadow.hasVertexAlpha = true;
     this.shade = new StandardMaterial(id + '_shade', scene);
-    this.shade.alpha = 0.33;
+    this.shade.alpha = this.kind === 'lantern' ? 0.48 : 0.83;
+    this.shade.backFaceCulling = false;
     this.shade.disableLighting = true;
-    this.shade.emissiveColor = Color3.FromHexString('#12131c');
+    this.shade.emissiveColor = Color3.FromHexString('#100e19');
     this.shadow.material = this.shade;
 
     // Keep the former central picking shapes, including at long camera distances.
@@ -861,7 +1205,7 @@ export class ActorModel {
           ),
         );
       }
-    this.cape = this.part('mantle', [0, 0.262, -0.17], key + '/cape', (f) => cloak(f, dyes[c]));
+    this.cape = this.part('mantle', [0, 0.287, -0.17], key + '/cape', (f) => cloak(f, c));
     this.setArmed(this.mesh.name !== 'local_player');
   }
   setClass(id: string): void {
@@ -892,7 +1236,7 @@ export class ActorModel {
   }
   update(dt: number, speed: number): void {
     const step = Math.min(Math.max(dt, 0), 0.1);
-    this.shadow.position.set(this.mesh.position.x, 0.054, this.mesh.position.z);
+    this.shadow.position.set(this.mesh.position.x, 0.066, this.mesh.position.z);
     this.shadow.rotation.y = this.mesh.rotation.y;
     this.breath += step * 2.325;
     this.stride +=
@@ -919,8 +1263,16 @@ export class ActorModel {
       this.head.rotation.x = 0.053 * breathe - 0.423 * hit + Math.abs(swing) * 0.074;
       this.head.rotation.y = 0.106 * Math.sin(this.breath * 0.525) * (1 - this.stride);
     }
-    if (this.cape)
+    if (this.cape) {
       this.cape.rotation.x = 0.036 + breathe * 0.037 + this.stride * 0.327 + swing * 0.072;
+      this.cape.rotation.y = this.dead
+        ? 0
+        : 0.048 * Math.sin(this.breath * 0.59) + swing * 0.081 + hit * 0.129;
+    }
+    if (this.weapon && this.costume === 'warrior') {
+      this.weapon.rotation.x = this.dead ? 0 : hit * 1.37;
+      this.weapon.rotation.y = this.dead ? 0 : hit * -0.84;
+    }
     for (let i = 0; i < this.limbs.length; i++) {
       const limb = this.limbs[i]!,
         side = i % 2 === 0 ? 1 : -1;
@@ -933,7 +1285,8 @@ export class ActorModel {
           angle * 0.648 -
           0.119 +
           (side < 0 ? -(cast ? 1.01 : 1.415) * hit : cast ? -0.714 * hit : 0.36 * hit);
-        limb.rotation.z = side * (0.047 + 0.097 * hit);
+        limb.rotation.z = -side * (0.141 + 0.205 * hit);
+        if (this.weapon && side < 0 && !cast) angle += 0.054 * breathe;
       }
       limb.rotation.x = this.dead ? 0 : angle;
     }

@@ -28,7 +28,7 @@ export async function prepareMobileDisplay(): Promise<void> {
     }
     if (supported) {
       const button = document.createElement('button');
-      button.textContent = started ? '⛶ Fullscreen' : 'Start / Enter Fullscreen';
+      button.textContent = started ? 'Fullscreen' : 'Start / Enter Fullscreen';
       button.dataset.testid = 'enter-fullscreen';
       button.disabled = busy;
       button.onclick = async () => {

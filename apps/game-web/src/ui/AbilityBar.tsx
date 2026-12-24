@@ -68,6 +68,7 @@ export function AbilityBar({ touch = false }: { touch?: boolean }) {
               .join(' ')}
             style={{ borderColor: a.icon.color }}
             disabled={!unlocked || dead}
+            data-spell={a.id}
             data-testid={`ability-${a.id}`}
             data-ready={unlocked && !onCooldown ? 'true' : 'false'}
             title={label}

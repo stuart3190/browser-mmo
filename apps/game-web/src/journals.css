@@ -1,0 +1,700 @@
+/* Window system. Keep panels in front of the combat bar and constrain their scroll areas. */
+#ui .ui-root .windows {
+  top: 26px;
+  right: 18px;
+  bottom: 101px;
+  gap: 12px;
+  max-width: calc(100% - 36px);
+  align-items: flex-start;
+}
+#ui .window,
+#ui .panel.dialogue,
+.mobile-display .fullscreen-start {
+  background:
+    linear-gradient(115deg, #1a2528f9, #0c1519fc 50%, #121a1cf7) padding-box,
+    var(--edge) border-box;
+  box-shadow:
+    inset 0 0 0 3px #060d10,
+    inset 0 0 0 4px #b1965755,
+    0 8px 32px #0008;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  isolation: isolate;
+  color: var(--text);
+  font: 400 15px/1.42 var(--body);
+  animation: reveal 0.18s ease-out;
+}
+#ui .windows .window {
+  min-width: 0;
+  width: 430px;
+  max-width: 100%;
+  box-sizing: border-box;
+  max-height: 100%;
+}
+#ui .windows .window-world {
+  width: 566px;
+}
+#ui .windows .window-quests {
+  width: 454px;
+}
+#ui .windows .window-social {
+  width: 464px;
+}
+#ui .windows .window[data-depth]:not([data-depth='0'], [data-depth='1']) {
+  display: none;
+}
+#ui .window :is(.small, small),
+#ui .panel.dialogue :is(.small, small) {
+  font: 400 13.5px/1.44 var(--body);
+}
+#ui .window .muted,
+#ui .dialogue .muted {
+  color: #c2bbaa;
+}
+#ui .window > .window-header,
+#ui .dialogue .dialogue-header {
+  flex: none;
+  isolation: isolate;
+  position: relative;
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 62px;
+  box-sizing: border-box;
+  margin: 4px 4px 0;
+  padding: 10px 13px 10px 17px;
+  background:
+    linear-gradient(98deg, #101515 3%, #122125e8 37%, #18212495 80%, #101418c9),
+    url('/bell-roads.webp') right 39% / cover;
+  border-bottom: 1px solid #ab8a55;
+}
+.window-header::after,
+.dialogue-header::after {
+  position: absolute;
+  content: '';
+  bottom: -4px;
+  left: calc(50% - 4px);
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: #dfb971;
+  box-shadow:
+    0 0 0 1px #483521,
+    0 0 0 2px #af8e54;
+}
+#ui :is(.window-header, .dialogue-header) .emblem {
+  width: 39px;
+  height: 39px;
+}
+#ui .windows .window-header h2,
+#ui .dialogue-header strong {
+  font: 700 19px/1.25 var(--display);
+  letter-spacing: 0.018em;
+  text-shadow: 0 2px 4px #070908;
+  color: #f8dfaf;
+}
+#ui :is(.window-header, .dialogue-header) .icon-button {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  width: 35px;
+  height: 35px;
+  border: 1px solid #876843;
+  color: #e1c58d;
+  background: linear-gradient(135deg, #33291c, #161c1d);
+  font: 400 22px/1 var(--body);
+  padding: 0;
+  box-shadow:
+    inset 0 0 0 2px #121617,
+    inset 0 0 0 3px #a8864f45;
+}
+#ui .window .window-body {
+  padding: 15px 18px 19px;
+  min-height: 0;
+  box-sizing: border-box;
+  overscroll-behavior: contain;
+  margin: 0 4px 4px;
+  scrollbar-gutter: stable;
+  overflow-wrap: anywhere;
+}
+#ui .window-body > p:first-child {
+  margin-top: 0;
+}
+#ui .window h3,
+#ui .dialogue h3 {
+  font: 600 16px/1.25 var(--display);
+  color: #f3d69d;
+  letter-spacing: 0.016em;
+  margin: 15px 0 8px;
+}
+#ui .window :where(p, li),
+#ui .dialogue :where(p, li) {
+  line-height: 1.47;
+}
+#ui .window .tabs {
+  border-bottom: 1px solid #706047b3;
+  gap: 1px;
+  padding: 0;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  background: #07101491;
+  position: relative;
+}
+#ui .window button.tab {
+  border: 0;
+  min-width: 0;
+  flex: 1 0 auto;
+  padding: 10px 7px;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  font: 600 14px/1.15 var(--body);
+  color: #c8c2b7;
+  min-height: 39px;
+  letter-spacing: 0.01em;
+}
+#ui .window button.tab.active {
+  background: linear-gradient(0deg, #966a3566, transparent);
+  color: #ffdfa3;
+  box-shadow: inset 0 -2px #d3a760;
+}
+#ui .window button.tab:hover:enabled {
+  background-color: #f8d79517;
+  color: #ffe8b3;
+}
+#ui
+  :is(
+    .window-party,
+    .window-quests,
+    .window-social,
+    .window-professions,
+    .window-world,
+    .panel.dialogue
+  )
+  button:not(.tab, .icon-button, .atlas-pin),
+.mobile-display .fullscreen-start button {
+  font: 600 14px/1.32 var(--body);
+  padding: 8px 12px;
+  color: #f8e4b7;
+  background: linear-gradient(#345150, #1d3336);
+  border: 1px solid #aa8a4d;
+  box-shadow:
+    inset 0 0 0 2px #142322,
+    inset 0 0 0 3px #ac99573d;
+  border-radius: 2px;
+}
+#ui :is(.window-quests, .window-social, .panel.dialogue) button.secondary {
+  background: linear-gradient(150deg, #272927, #1a2021);
+  color: #ecc88d;
+  border-color: #866b46;
+  box-shadow: inset 0 0 0 2px #171c1d;
+}
+#ui :is(.dialogue, .window) :is(button:not(.slot, .atlas-pin), summary):hover:enabled,
+#ui .window summary:hover {
+  filter: brightness(1.22);
+}
+#ui :is(.window, .dialogue) :is(input:not([type='checkbox']), select, textarea) {
+  background: #0a1013;
+  color: #f2e3cd;
+  border: 1px solid #6b5a40;
+  border-radius: 2px;
+  font: 400 15px/1.35 var(--body);
+  padding: 9px 10px;
+  min-height: 40px;
+  max-width: 100%;
+  box-sizing: border-box;
+  box-shadow: inset 0 2px 5px #0007;
+}
+#ui input[type='checkbox'] {
+  accent-color: #cfa568;
+  vertical-align: middle;
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+#ui .window-quests .quest-entry {
+  position: relative;
+  padding: 15px 14px 12px;
+  margin: 14px 0 0;
+  background: linear-gradient(120deg, #3140407a, #16212485);
+  border: 1px solid #a791624a;
+  border-left: 2px solid #b08f56;
+}
+#ui .quest-entry h3 {
+  margin: 0 0 8px;
+  color: #fae3b6;
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.quest-entry h3 .emblem {
+  width: 29px;
+  height: 29px;
+}
+#ui .quest-entry[data-state='completed'] {
+  border-left-color: #698879;
+}
+#ui .quest-entry p {
+  margin: 8px 0 11px;
+}
+#ui .quest-entry p:not(.muted) {
+  color: #efe4ce;
+  font-size: 15px;
+}
+#ui .quest-entry .quest-objectives {
+  background: #060a0d66;
+  padding: 10px 12px;
+  margin: 8px 0;
+  font-size: 14px;
+}
+#ui .quest-entry .quest-rewards,
+#ui .dialogue .quest-rewards {
+  border-top: 1px solid #ffdc972b;
+  padding-top: 10px;
+  color: #f0c981;
+  line-height: 1.55;
+  font-size: 14px;
+}
+#ui .window-quests .quest-entry [data-testid='quest-abandon'] {
+  box-shadow: none;
+  color: #d2a694;
+  background: transparent;
+  border: 0;
+}
+#ui .window-quests .quest-entry [data-testid='quest-abandon-confirm'] {
+  background: #742e24;
+}
+#ui .quest-entry button.secondary {
+  margin: 4px 6px 4px 0;
+}
+#ui .reward-preview {
+  margin-block: 9px 1px;
+  background: #0d161b;
+  border-color: #8b754759;
+}
+#ui .reward-preview summary {
+  font: 600 14px var(--body);
+  padding-block: 3px;
+}
+#ui .quest-map .chapter-progress {
+  font: 600 15px var(--display);
+  color: #f5dda5;
+  margin-bottom: 19px;
+}
+.chapter-progress .emblem {
+  margin-right: 10px;
+}
+#ui .window progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 7px;
+  border: 0;
+  border-radius: 3px;
+  background: #090f11;
+  accent-color: #e2b86f;
+  box-shadow: 0 0 0 1px #f6d8a227;
+  margin: 9px 0 2px;
+  overflow: hidden;
+}
+progress::-webkit-progress-bar {
+  background: #090e14;
+}
+progress::-webkit-progress-value {
+  background: linear-gradient(#ebcb84, #966638);
+}
+#ui .quest-map details {
+  margin-bottom: 4px;
+  border-left: 1px solid #bc905758;
+  padding: 0 0 0 10px;
+}
+#ui .quest-map summary {
+  background: linear-gradient(95deg, #cfa35e1b, transparent);
+  padding: 10px;
+  font: 600 14px var(--body);
+  color: #eedbb2;
+}
+#ui .quest-map details[open] > summary {
+  color: #ffdfa5;
+  background: linear-gradient(90deg, #7f5e3888, #30251813);
+}
+#ui .quest-map :is(ol, ul) {
+  list-style: none;
+  border-left: 1px solid #877047;
+  margin: 10px 0 0 13px;
+  padding: 0 0 0 20px;
+}
+#ui .quest-map li {
+  position: relative;
+  padding: 6px 0 8px;
+  line-height: 1.45;
+}
+#ui .quest-map li::before {
+  content: '';
+  position: absolute;
+  transform: rotate(45deg);
+  width: 9px;
+  height: 9px;
+  background: #222b2c;
+  left: -26px;
+  top: 10px;
+  border: 1px solid #988265;
+  outline: 3px solid #101619;
+}
+#ui .quest-map li[data-chapter-state='current']::before {
+  background: #efc56e;
+  box-shadow: 0 0 12px #e4b26088;
+}
+#ui .quest-map li[data-chapter-state='done']::before {
+  background: #81c9aa;
+}
+#ui .quest-map li strong {
+  font: 600 15px var(--body);
+  color: #f2ddbb;
+}
+#ui .quest-map .quest-branch {
+  margin-top: 17px;
+  padding: 10px;
+  background: #090f1345;
+}
+#ui .dialogue.panel {
+  padding: 0 18px 16px;
+  bottom: 107px;
+  width: min(530px, 100% - 28px);
+  max-height: calc(100% - 186px);
+  overscroll-behavior: contain;
+}
+#ui .dialogue .dialogue-header {
+  margin: 4px -14px 16px;
+}
+#ui .dialogue-header strong {
+  display: block;
+}
+#ui .dialogue .dialogue-line {
+  font:
+    italic 17px/1.6 Georgia,
+    serif;
+  color: #efdfc4;
+  margin: 8px 0 15px;
+}
+#ui .dialogue .dialogue-quest + .dialogue-quest {
+  border-top: 1px solid var(--border);
+  margin-top: 17px;
+  padding-top: 5px;
+}
+#ui .dialogue .dialogue-actions {
+  flex-wrap: wrap;
+  margin-top: 13px;
+}
+#ui .dialogue .dialogue-actions button:not(.secondary) {
+  background: linear-gradient(#ad884c, #7b512b);
+  font: 600 14px var(--display);
+  box-shadow: inset 0 0 0 2px #634320;
+}
+#ui .window-professions .skill-row,
+#ui .window-party .fellowship {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 1px 15px;
+  align-items: center;
+  padding: 12px 9px;
+  background: linear-gradient(90deg, #b9ad8710, transparent);
+  border-bottom: 1px solid #8369424f;
+}
+#ui .skill-row .skill-illustration,
+#ui .fellowship .emblem {
+  grid-row: span 3;
+  display: block;
+  width: 46px;
+  height: 46px;
+}
+.skill-illustration {
+  background: url('/relics.webp') 100% 100%/400% 400%;
+}
+[data-skill='woodcutting'] .skill-illustration {
+  background-position: 0 100%;
+}
+[data-skill='mining'] .skill-illustration {
+  background-position: 66.667% 100%;
+}
+[data-skill='crafting'] .skill-illustration {
+  background-image: url('/instruments.webp');
+  background-position: 100% 33.333%;
+  mix-blend-mode: screen;
+}
+#ui .skill-row strong {
+  color: #f4d397;
+}
+#ui .window-body .skill-row p,
+#ui .window-party .fellowship :is(h3, p) {
+  margin: 0;
+}
+#ui .skill-row p {
+  font-size: 13px;
+  color: #c7bda9;
+}
+#ui .window .skill-row progress {
+  height: 5px;
+  margin: 6px 0 0;
+}
+#ui .window .social-history,
+#ui .window .party-nearby {
+  padding: 14px;
+  background: #0a1016a8;
+  border: 1px solid #9e876244;
+  margin: 9px 0;
+}
+#ui .window-party .party-nearby h3 {
+  margin-top: 0;
+}
+#ui .social-row {
+  gap: 8px;
+}
+#ui .social-row input {
+  flex: 1;
+}
+#ui .social-content .tabs {
+  margin-bottom: 12px;
+}
+#ui .social-content time {
+  color: #b8ac96;
+}
+#ui .window-world [aria-label='Atlas region'] {
+  margin: 6px 0;
+  width: 100%;
+}
+#ui .window-world .atlas-chart {
+  background: linear-gradient(155deg, #1b302e, #121e22);
+  border-radius: 2px;
+  border: 1px solid #8c7453;
+  padding: 11px;
+}
+#ui .atlas-chart-surface {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 29px, #ebcb8421 29px 30px),
+    repeating-linear-gradient(90deg, transparent 0 29px, #ebcb8421 29px 30px),
+    radial-gradient(ellipse at 44% 44%, #4b5845, #203230 78%, #151f20);
+  box-shadow: inset 0 0 33px #101718a6;
+}
+#ui .atlas-chart-surface::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  right: 7%;
+  top: 13%;
+  width: min(23%, 108px);
+  aspect-ratio: 1;
+  opacity: 0.21;
+  mix-blend-mode: screen;
+  background: url('/instruments.webp') 66.667% 66.667%/400% 400%;
+}
+#ui .atlas-chart-toolbar strong,
+#ui .atlas-place-detail strong {
+  font: 700 15px var(--display);
+  color: #f4d59b;
+}
+#ui .window-world .atlas-pin span {
+  font: 700 13px var(--body);
+  border-color: #d3b271;
+}
+#ui .bell-event {
+  border-radius: 2px;
+  padding: 10px;
+  background: linear-gradient(120deg, #925b2a35, transparent);
+  border-color: #d6ad704f;
+}
+#ui .bell-event .emblem {
+  width: 25px;
+  height: 25px;
+  margin-right: 9px;
+}
+#ui .bell-event summary {
+  font: 600 15px/1.5 var(--body);
+  color: #ebcc90;
+}
+#ui .window-world .world-departure strong {
+  color: #ffdf9d;
+}
+.mobile-display .fullscreen-start {
+  text-align: center;
+  width: min(407px, 100% - 32px);
+  padding: 22px;
+  box-sizing: border-box;
+}
+.mobile-display .fullscreen-start h2 {
+  font: 700 22px var(--display);
+  color: #f5d79f;
+  margin: 6px 0 12px;
+}
+.mobile-display .fullscreen-start::before {
+  content: '';
+  display: block;
+  height: 54px;
+  background: url('/belfry.svg') center/contain no-repeat;
+}
+.mobile-display .fullscreen-return button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-content: center;
+  font-size: 0;
+  border-radius: 50%;
+  color: #eed9ae;
+  border-color: #987f56;
+  font-weight: 600;
+  background: #091219cc;
+}
+.mobile-display .fullscreen-return button::after {
+  content: '';
+  border: 2px solid currentColor;
+  width: 15px;
+  height: 15px;
+  mask:
+    linear-gradient(90deg, #000 29%, transparent 29% 71%, #000 71%),
+    linear-gradient(#000 29%, transparent 29% 71%, #000 71%);
+  mask-composite: intersect;
+}
+@media (pointer: coarse) and (max-width: 600px) and (min-height: 541px) {
+  .mobile-display .fullscreen-return {
+    left: 48%;
+  }
+}
+@media (pointer: coarse) and (max-height: 540px) {
+  .mobile-display .fullscreen-return {
+    left: 42%;
+  }
+}
+#ui .window .tabs button:focus-visible,
+#ui .action-bar button:focus-visible {
+  outline-offset: -2px;
+}
+@media (min-width: 721px) and (pointer: fine) {
+  #ui .ui-root:has(.window) :is(.target-frame, .quest-guide) {
+    visibility: hidden;
+  }
+  #ui .ui-root .windows:has(.window[data-depth='1']) {
+    max-width: calc(100% - 36px);
+  }
+  #ui .ui-root:has(.window[data-depth='1']) .player-frame {
+    visibility: hidden;
+  }
+}
+@media (max-width: 1040px), (pointer: coarse) {
+  #ui .windows .window[data-depth='1'] {
+    display: none;
+  }
+}
+@media (max-width: 720px), (pointer: coarse) {
+  #ui .ui-root .windows {
+    top: auto;
+    left: 5px;
+    right: 5px;
+    max-width: none;
+    bottom: 65px;
+    max-height: calc(100% - 76px);
+    overflow: visible;
+    align-items: stretch;
+    pointer-events: none;
+  }
+  #ui .windows .window {
+    width: auto;
+    max-height: calc(100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    margin: 0;
+    overflow: hidden;
+  }
+  #ui .window .window-body {
+    padding: 11px 10px 15px;
+    scrollbar-gutter: auto;
+  }
+  #ui .window .window-header,
+  #ui .panel.dialogue .dialogue-header {
+    min-height: 54px;
+    gap: 9px;
+    padding: 4px 8px 4px 12px;
+  }
+  #ui .window .window-header h2,
+  #ui .panel.dialogue .dialogue-header strong {
+    font-size: 16px;
+  }
+  #ui .window .window-header .emblem,
+  #ui .dialogue-header .emblem {
+    width: 32px;
+    height: 32px;
+  }
+  #ui :is(.dialogue-header, .window-header) .icon-button {
+    height: 42px;
+    width: 42px;
+  }
+  #ui .window button.tab {
+    padding: 9px 6px;
+    font-size: 13px;
+    min-height: 44px;
+  }
+  #ui .window :is(input:not([type='checkbox']), select, textarea) {
+    font-size: 16px;
+  }
+  #ui .window :is(button:not(.slot, .icon-button), summary),
+  #ui .dialogue-actions button {
+    min-height: 44px;
+  }
+  #ui .window .atlas-chart button:not(.atlas-pin) {
+    padding: 6px 10px;
+  }
+  #ui .ui-root:has(.window, .dialogue) :is(.player-frame, .target-frame) {
+    visibility: hidden;
+  }
+  #ui .window-quests .quest-entry {
+    padding: 12px 10px;
+  }
+  #ui .panel.dialogue {
+    width: auto;
+    left: 6px;
+    right: 6px;
+    bottom: 65px;
+    max-height: calc(100% - 86px);
+    padding-inline: 13px;
+  }
+  #ui .dialogue .dialogue-header {
+    margin: 4px -9px 10px;
+  }
+  #ui .window-world .world-departure,
+  #ui .window-world .world-locations > div {
+    font-size: 14px;
+    gap: 4px;
+  }
+  #ui .window-world .world-departure button,
+  #ui .window-world .world-locations button {
+    padding: 8px;
+  }
+  #ui .window-world .world-locations small,
+  #ui .window-world .world-departure small {
+    font-size: 12px;
+  }
+  #ui .ui-root:has(.window, .dialogue) :is(.controls-help, .quest-guide, .prompt) {
+    visibility: hidden;
+  }
+}
+@media (max-height: 540px) {
+  #ui .windows .window {
+    max-height: calc(100dvh - 101px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  #ui .window .window-header {
+    min-height: 44px;
+    padding-block: 2px;
+  }
+  #ui .window .window-header .icon-button {
+    height: 38px;
+  }
+}
+@media (max-width: 480px) {
+  #ui .atlas-chart-toolbar strong {
+    flex: 0 0 100%;
+    margin-bottom: 4px;
+  }
+  #ui .atlas-chart-toolbar button {
+    flex: 1 0 auto;
+  }
+}

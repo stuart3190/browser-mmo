@@ -15,7 +15,7 @@ export function createSky(scene: Scene, sky: HemisphericLight, sun: DirectionalL
   mesh.alwaysSelectAsActiveMesh = true;
   m.disableLighting = true;
   m.backFaceCulling = false;
-  m.alpha = 0.52;
+
   mesh.material = m;
   const points = new Float32Array(9 * 140);
   mesh.setVerticesData(VertexBuffer.PositionKind, points, true);
@@ -30,17 +30,27 @@ export function createSky(scene: Scene, sky: HemisphericLight, sun: DirectionalL
       refreshAt = time + 900;
       const c = worldConditions(zone, time);
       weather = c.weather;
+      m.alpha = weather === 'Rain' ? 0.38 : 0.52;
       const mist = weather === 'Mist',
         d = weather === 'Still' ? 0.42 : c.daylight;
       const wet = weather === 'Rain' || weather === 'Snow';
-      sky.intensity = 0.64 + 0.13 * d;
-      sky.diffuse.set(0.78 + 0.22 * d, 0.86 + 0.14 * d, 1);
-      sun.intensity = (0.22 + 0.27 * d) * (wet ? 0.72 : 1);
-      sun.diffuse.set(0.65 + d * 0.35, 0.73 + 0.19 * d, 0.99 - 0.23 * d);
+      // Warm horizons briefly at dawn and dusk. Keep the ambient fill cool under eaves.
+      const gold = 4 * d * (1 - d);
+      sky.intensity = 0.62 + 0.087 * d;
+      sky.diffuse.set(0.73 + 0.23 * d, 0.83 + 0.129 * d, 0.97);
+      sky.groundColor.set(0.36, 0.32, 0.41);
+      sun.intensity = (0.24 + 0.39 * d) * (wet ? 0.72 : 1);
+      sun.diffuse.set(0.61 + d * 0.39 + 0.16 * gold, 0.72 + 0.19 * d, 0.99 - 0.19 * d - 0.2 * gold);
       sun.direction.set(Math.cos((time * Math.PI) / 1800000), -1, 0.34);
-      scene.fogStart = mist ? 21 : wet ? 32 : 40;
-      scene.fogEnd = mist ? 70 : wet ? 88 : 111;
-      scene.fogColor.set(0.24 + 0.46 * d, 0.37 + 0.43 * d, 0.46 + 0.29 * d);
+      scene.fogStart = mist ? 21 : wet ? 30 : 35;
+      scene.fogEnd = mist ? 69 : wet ? 83 : 99;
+      // Cull chunks entirely behind the opaque fog without changing streamed world state.
+      if (scene.activeCamera) scene.activeCamera.maxZ = scene.fogEnd + 3;
+      scene.fogColor.set(
+        0.15 + 0.43 * d + 0.13 * gold,
+        0.255 + 0.4 * d,
+        0.35 + 0.27 * d - 0.08 * gold,
+      );
       scene.clearColor.set(scene.fogColor.r, scene.fogColor.g, scene.fogColor.b, 1);
       mesh.isVisible = !reduced && (wet || weather === 'Ash' || weather === 'Dust');
       if (weather === 'Dust' || weather === 'Ash') m.emissiveColor.set(1, 0.68, 0.34);
@@ -54,7 +64,7 @@ export function createSky(scene: Scene, sky: HemisphericLight, sun: DirectionalL
       const x = pos.x + wrap(i * 41.131 + s * wind - pos.x, 24) - 12;
       const z = pos.z + wrap(i * 11.721 + 0.31 * s - pos.z, 24) - 12;
       const y = wrap(i * 2.112 - s * (rain ? 10 : 1.25), 11);
-      const w = rain ? 0.016 : 0.045;
+      const w = rain ? 0.012 : 0.045;
       points[i] = x - w;
       points[i + 1] = y;
       points[i + 2] = z;

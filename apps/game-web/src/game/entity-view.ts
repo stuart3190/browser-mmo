@@ -1,3 +1,4 @@
+import { targetSigil } from './effects';
 import { lootModel } from './loot-model';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -169,6 +170,7 @@ export class EntityViews {
   remove(entityId: string): void {
     const v = this.views.get(entityId);
     if (!v) return;
+    if (this.ringTarget === entityId) this.setTarget(null);
     const actor = this.actors.get(entityId);
     if (actor) {
       actor.dispose();
@@ -199,11 +201,6 @@ export class EntityViews {
       if (mat && base) mat.emissiveColor = base;
       this.baseEmissive.delete(id);
     }
-    if (this.ring) {
-      const t = this.ringTarget ? this.views.get(this.ringTarget) : undefined;
-      this.ring.isVisible = t !== undefined;
-      if (t) this.ring.position.set(t.mesh.position.x, 0.05, t.mesh.position.z);
-    }
     for (const [id, cue] of this.cues) {
       const v = this.views.get(id);
       if (v) {
@@ -220,9 +217,13 @@ export class EntityViews {
       v.mesh.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * k;
       if (v.entity.kind === 'pickup') v.mesh.rotation.y += dtSeconds * 1.5;
     }
+    if (this.ring && this.ringTarget) {
+      const at = this.views.get(this.ringTarget)?.mesh.position;
+      this.ring.isVisible = at !== undefined;
+      if (at) this.ring.position.set(at.x, 0.05, at.z);
+    }
   }
 
-  /** Maps a picked mesh back to its entity (null for the local player, world props, ground). */
   /** World position of an entity's mesh (effects). */
   meshPosition(entityId: string): Vector3 | null {
     return this.views.get(entityId)?.mesh.position ?? null;
@@ -239,6 +240,7 @@ export class EntityViews {
     }));
   }
 
+  /** Maps a picked mesh back to its entity (null for the local player, world props, ground). */
   entityIdOfMesh(mesh: AbstractMesh): string | null {
     let node: AbstractMesh | null = mesh;
     while (node) {
@@ -264,19 +266,16 @@ export class EntityViews {
   /** Selection ring under the current target. */
   setTarget(entityId: string | null): void {
     this.ringTarget = entityId;
-    if (!this.ring) {
-      this.ring = MeshBuilder.CreateTorus(
-        'target_ring',
-        { diameter: 1.8, thickness: 0.08, tessellation: 32 },
-        this.scene,
-      );
-      const m = new StandardMaterial('target_ring_mat', this.scene);
-      m.emissiveColor = new Color3(1, 0.3, 0.2);
-      m.disableLighting = true;
-      this.ring.material = m;
-      this.ring.isPickable = false;
+    if (!entityId) {
+      this.ring?.material?.dispose();
+      this.ring?.dispose();
+      this.ring = undefined;
+      return;
     }
-    this.ring.isVisible = entityId !== null && this.views.has(entityId);
+    this.ring ??= targetSigil(this.scene);
+    const at = this.views.get(entityId)?.mesh.position;
+    this.ring.isVisible = at !== undefined;
+    if (at) this.ring.position.set(at.x, 0.05, at.z);
   }
 
   /** CSS-pixel screen coordinates of an entity (floating text, automation). */

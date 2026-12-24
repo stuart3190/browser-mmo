@@ -39,6 +39,7 @@ export function FirstSteps() {
       >
         ×
       </button>
+      <span className="emblem" data-emblem={completed ? 'quests' : 'bell'} aria-hidden="true" />
       <span className="eyebrow">
         {completed ? 'A friend of Greenvale' : 'Your first adventure'}
       </span>

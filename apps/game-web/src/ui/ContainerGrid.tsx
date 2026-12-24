@@ -58,8 +58,13 @@ export function ContainerGrid({
         {!presentation && compact && used === 0 && <p className="muted small">Nothing here.</p>}
       </div>
       <div className="grid-footer muted">
-        {used} / {container.capacity} slots used
-        {presentation ? ` · ${visible.length} shown (view only)` : ''}
+        <span>
+          {used} / {container.capacity} slots used
+        </span>
+        <span className="gear-capacity" aria-hidden="true">
+          <i style={{ width: `${(used / Math.max(1, container.capacity)) * 100}%` }} />
+        </span>
+        {presentation ? <span>{visible.length} shown (view only)</span> : null}
       </div>
     </>
   );

@@ -1204,3 +1204,17 @@ art, map and controls on the published history. The old story, database and audi
 The atlas reads the existing catalogue and feeds the same travel guidance as the quest compass.
 The remedy shortcut delegates to the same server command as inventory use. Only server responses
 can consume stock or confirm cooldowns. Zoom and camera reset are local view changes.
+
+## 2026-12-24 — Bell Roads visual assets
+
+The interface and 3D world share an aged brass, slate and lantern-light palette. Keep
+character portraits, item artwork, menu illustrations and combat art in four original
+WebP sheets under game-web/public. Render text, cooldowns, costs and quest states separately
+from the illustrations so they reflect the live state and remain readable by assistive
+technology. The item grid retains its vector fallback. Cinzel and Barlow are self-hosted
+with the accompanying SIL Open Font Licenses in public/fonts.
+
+This keeps asset requests bounded, works without an external font or model service and
+avoids embedding artwork into the JS bundle. Scenery uses local textures and geometry.
+The renderer owns decorative geometry, lighting, labels and effects. The authoritative
+map, collision, positions, item IDs, ability IDs and saved progress remain unchanged.
