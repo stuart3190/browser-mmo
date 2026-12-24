@@ -14,7 +14,8 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    # Noble ships the PostgreSQL 16 clients used by the backup and restore exercise.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
       postgres:
