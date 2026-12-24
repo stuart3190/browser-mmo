@@ -5,6 +5,7 @@ import type { QuestView } from '@mmo/schemas';
 export interface QuestDestination {
   questId: string;
   questName: string;
+  travelId?: string | undefined;
   label: string;
   stage: 'objective' | 'turn_in' | 'offer';
   zoneId: string | null;
@@ -15,6 +16,28 @@ interface Marker {
   x: number;
   z: number;
   dead: boolean;
+}
+
+const giverZones = new WeakMap<GameData, Map<string, string>>();
+export function questGiverZone(gd: GameData, q: Pick<QuestView, 'giverNpcId'>) {
+  let zones = giverZones.get(gd);
+  if (!zones) {
+    zones = new Map<string, string>();
+    for (const chunk of gd.raw.chunks)
+      for (const spawn of chunk.spawnPoints)
+        if (spawn.kind === 'npc') zones.set(spawn.refId, chunk.zoneId);
+    giverZones.set(gd, zones);
+  }
+  return q.giverNpcId ? zones.get(q.giverNpcId) : undefined;
+}
+
+export function storyQuest(gd: GameData, q: QuestView) {
+  const def = gd.quest(q.questId);
+  return (
+    !def.repeatable &&
+    (def.prerequisites.length > 0 ||
+      gd.raw.quests.some((other) => other.prerequisites.includes(def.id)))
+  );
 }
 
 /** Guidance only: derives locations from content and already replicated entities, never credit.
@@ -39,7 +62,9 @@ export function questDestination(
     viable.find((q) => q.state === 'active') ??
     // Follow the most recently completed chain before unrelated available offers.
     viable
-      .filter((q) => q.state === 'available')
+      .filter(
+        (q) => q.state === 'available' && (storyQuest(gd, q) || questGiverZone(gd, q) === zoneId),
+      )
       .sort((a, b) => {
         const latest = (id: string) =>
           Math.max(
@@ -49,7 +74,10 @@ export function questDestination(
               return c?.completedAt ? Date.parse(c.completedAt) : 0;
             }),
           );
-        return latest(b.questId) - latest(a.questId);
+        return (
+          latest(b.questId) - latest(a.questId) ||
+          Number(storyQuest(gd, b)) - Number(storyQuest(gd, a))
+        );
       })[0];
   if (!q) return null;
   const def = gd.quest(q.questId);
@@ -102,16 +130,20 @@ export function questDestination(
     return distance(a) - distance(b);
   });
   let target = candidates[0];
+  let travelId: string | undefined;
   if (target && target.zoneId !== zoneId && gd.raw.worldCatalog) {
     const place = gd.raw.worldCatalog.locations.find((l) => l.zoneId === target!.zoneId);
-    const route = place && worldDestination(gd.raw.worldCatalog, place.id, zoneId);
-    if (route) {
+    const route =
+      place && worldDestination(gd.raw.worldCatalog, place.id, zoneId, me, target.position);
+    if (route?.passage) {
+      travelId = route.passage.travel.id;
       target = { zoneId: route.location.zoneId, position: route.location.position };
-      label = `Travel via ${route.location.name} · ${label}`;
+      label = `${route.passage.travel.mode === 'boat' ? 'Sail' : 'Travel'} to ${route.passage.to.name} · ${label}`;
     }
   }
   return {
     questId: q.questId,
+    travelId,
     questName: q.name,
     label,
     stage,

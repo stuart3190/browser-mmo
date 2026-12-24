@@ -463,23 +463,64 @@ export function travelAt(
   );
 }
 
-/** Guidance to a real place, via the first edge of the current zone's shortest travel path. */
-export function worldDestination(w: WorldCatalog | undefined, id: string | null, zoneId: string) {
-  const destination = w?.locations.find((l) => l.id === id);
-  if (!w || !destination) return null;
-  if (destination.zoneId === zoneId) return { location: destination, destination };
-  const queue: [string, WorldCatalog['locations'][number] | null][] = [[zoneId, null]],
-    seen = new Set([zoneId]);
+type Place = WorldCatalog['locations'][number];
+type Passage = { from: Place; to: Place; travel: WorldCatalog['travel'][number] };
+
+/**
+ * Route on arrival nodes, not zones. Two ferries out of the same region might
+ * be kilometres apart. With no position we preserve shortest-hop behaviour.
+ * A small transfer cost favours direct sailings over needless connections.
+ */
+export function worldDestination(
+  w: WorldCatalog | undefined,
+  id: string | null,
+  zoneId: string,
+  position?: { x: number; z: number },
+  goal?: { x: number; z: number },
+) {
+  if (!w || !id) return null;
+  const destination = w.locations.find((l) => l.id === id);
+  if (!destination) return null;
+  if (destination.zoneId === zoneId) return { location: destination, destination, passage: null };
+  const places = new Map(w.locations.map((l) => [l.id, l]));
+  const departures = new Map<string, Passage[]>();
+  for (const travel of w.travel) {
+    if (!travel.enabled) continue;
+    const from = places.get(travel.fromLocationId)!,
+      to = places.get(travel.toLocationId)!;
+    const links = departures.get(from.zoneId) ?? [];
+    links.push({ from, to, travel });
+    departures.set(from.zoneId, links);
+  }
+  type Visit = {
+    zone: string;
+    at: { x: number; z: number } | undefined;
+    cost: number;
+    first: Passage | null;
+  };
+  const queue: Visit[] = [{ zone: zoneId, at: position, cost: 0, first: null }];
+  const best = new Map<string, number>();
   while (queue.length) {
-    const [zone, first] = queue.shift()!;
-    for (const t of w.travel.filter((t) => t.enabled)) {
-      const a = w.locations.find((l) => l.id === t.fromLocationId)!,
-        b = w.locations.find((l) => l.id === t.toLocationId)!;
-      if (a.zoneId !== zone || seen.has(b.zoneId)) continue;
-      const node = first ?? a;
-      if (b.zoneId === destination.zoneId) return { location: node, destination };
-      seen.add(b.zoneId);
-      queue.push([b.zoneId, node]);
+    queue.sort((a, b) => a.cost - b.cost);
+    const next = queue.shift()!;
+    if (next.zone === destination.zoneId && next.first)
+      return { location: next.first.from, destination, passage: next.first };
+    for (const leg of departures.get(next.zone) ?? []) {
+      const { from, to } = leg;
+      const walk = next.at ? distance2D(next.at, from.position) : 0;
+      const last =
+        position && to.zoneId === destination.zoneId
+          ? distance2D(to.position, goal ?? destination.position)
+          : 0;
+      const cost = next.cost + walk + last + 60;
+      if ((best.get(to.id) ?? Infinity) <= cost) continue;
+      best.set(to.id, cost);
+      queue.push({
+        zone: to.zoneId,
+        at: position ? to.position : undefined,
+        cost,
+        first: next.first ?? leg,
+      });
     }
   }
   return null;

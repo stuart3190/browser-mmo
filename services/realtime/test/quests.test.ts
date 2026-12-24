@@ -334,3 +334,18 @@ describe('quest loop over the realtime protocol', { timeout: 60_000 }, () => {
     c.ws.close();
   });
 });
+
+it('abandons an accepted quest over the authenticated socket and rejects stale replays', async () => {
+  const b = await boot(),
+    p = await player(),
+    c = await join(b.url, p);
+  c.send('quest.accept', { questId: Q, entityId: elderId(b) });
+  await c.waitFor('quest.log', (m) => m.d.events.some((e) => e.kind === 'accepted'));
+  const data = { questId: Q, acceptedAt: questOf(c).acceptedAt! };
+  c.send('quest.abandon', data);
+  await c.waitFor('quest.log', (m) => m.d.events.some((e) => e.kind === 'abandoned'));
+  expect(questOf(c).state).toBe('available');
+  expect(await row(p.characterId)).toBeUndefined();
+  expect(await c.error(c.send('quest.abandon', data))).toBe('QUEST_NOT_ACTIVE');
+  c.ws.close();
+}, 30000);

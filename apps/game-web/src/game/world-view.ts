@@ -15,6 +15,7 @@ import {
 } from '@mmo/game-data';
 import type { GameData, PropKind } from '@mmo/game-data';
 import type { WorldChunk } from '@mmo/schemas';
+import { Landscape } from './landscape';
 import { starterRoads } from './starter-roads';
 
 /**
@@ -94,8 +95,8 @@ export class WorldView {
     }
     this.scene.fogMode = 3;
     this.scene.fogColor = Color3.FromHexString('#b4ccbf');
-    this.scene.fogStart = 65;
-    this.scene.fogEnd = 145;
+    this.scene.fogStart = 40;
+    this.scene.fogEnd = 111;
     // Safe zones get a faint ground ring so players can read where enemies will not follow.
     for (const sz of zone.safeZones) {
       const ring = MeshBuilder.CreateTorus(
@@ -120,7 +121,7 @@ export class WorldView {
       );
       path.position.set((ax + bx) / 2, 0.025, (az + bz) / 2);
       path.rotation.y = Math.atan2(bx - ax, bz - az);
-      path.material = this.material('#a99972');
+      this.pathSurface(path, width, Math.hypot(bx - ax, bz - az), '#a99972');
       path.isPickable = false;
       path.freezeWorldMatrix();
     };
@@ -132,7 +133,7 @@ export class WorldView {
     );
     square.rotation.x = Math.PI / 2;
     square.position.y = 0.04;
-    square.material = this.material('#b0a486');
+    square.material = this.material('#6b6155');
     square.isPickable = false;
     this.sign(
       24,
@@ -311,28 +312,43 @@ export class WorldView {
       `sign_${title}`,
       { width: 512, height: 128 },
       this.scene,
-      false,
+      true,
     );
     const c = texture.getContext() as CanvasRenderingContext2D;
-    c.fillStyle = '#263d36';
-    c.fillRect(0, 0, 512, 128);
-    c.strokeStyle = '#c6ac76';
-    c.lineWidth = 6;
-    c.strokeRect(4, 4, 504, 120);
+    texture.hasAlpha = true;
     c.textAlign = 'center';
-    c.fillStyle = '#f1dfb0';
-    c.font = 'bold 30px Georgia';
-    c.fillText(title, 256, 49);
-    c.fillStyle = '#d2d9cb';
-    c.font = '22px sans-serif';
-    c.fillText(subtitle, 256, 91);
+    c.shadowColor = '#071813';
+    c.shadowBlur = 10;
+    c.lineJoin = 'round';
+    c.strokeStyle = '#0d211cda';
+    c.lineWidth = 6;
+    c.fillStyle = '#ffe1a0';
+    c.font = 'bold 38px Georgia';
+    c.strokeText(title, 256, 60, 490);
+    c.fillText(title, 256, 60, 490);
+    c.fillStyle = '#fff6df';
+    c.font = '25px sans-serif';
+    c.strokeText(subtitle, 256, 101, 492);
+    c.fillText(subtitle, 256, 101, 492);
     texture.update();
     const mat = new StandardMaterial(`sign_${title}`, this.scene);
     mat.diffuseTexture = texture;
-    mat.emissiveColor = new Color3(0.45, 0.45, 0.45);
+    mat.useAlphaFromDiffuseTexture = true;
+    mat.disableLighting = true;
+    mat.emissiveColor = Color3.White();
     mat.specularColor = Color3.Black();
     mat.backFaceCulling = false;
     board.material = mat;
+  }
+
+  private pathSurface(mesh: Mesh, width: number, length: number, ink: string) {
+    const uv = mesh.getVerticesData('uv')!;
+    for (let i = 0; i < uv.length; i += 2) {
+      uv[i] = (uv[i]! * width) / 5;
+      uv[i + 1] = (uv[i + 1]! * length) / 5;
+    }
+    mesh.setVerticesData('uv', uv);
+    mesh.material = this.material(ink);
   }
 
   /** Shared flat materials (one per colour, not one per prop). */
@@ -342,7 +358,8 @@ export class WorldView {
       m = new StandardMaterial(`mat_${hex}`, this.scene);
       m.diffuseColor = Color3.FromHexString(hex);
       m.specularColor = Color3.Black();
-      if (hex === '#64865b') {
+      if (hex === '#ffffff') m.backFaceCulling = false;
+      if (hex === '#64865b' || hex === '#a99972' || hex === '#ac9c79') {
         const texture = new DynamicTexture(
           `surface_${hex}`,
           { width: 256, height: 256 },
@@ -357,19 +374,46 @@ export class WorldView {
           seed = (seed * 1664525 + 1013904223) >>> 0;
           return seed / 4294967296;
         };
-        for (let i = 0; i < 600; i++) {
-          ctx.fillStyle = i % 2 ? '#c7c7c7' : '#eeeeee';
+        const meadow = hex === '#64865b';
+        if (meadow) {
+          m.diffuseColor = Color3.FromHexString('#709151');
+          for (let i = 0; i < 540; i++) {
+            ctx.fillStyle = i % 2 ? '#506f3821' : '#ffe59017';
+            const x = random() * 256,
+              y = random() * 256,
+              r = random() * 16;
+            ctx.beginPath();
+            ctx.ellipse(x, y, r, r * 0.52, random() * 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        if (!meadow) {
+          ctx.fillStyle = '#ada694';
+          ctx.fillRect(0, 0, 256, 256);
+          for (let row = 0; row < 12; row++)
+            for (let col = -1; col < 8; col++) {
+              const x = col * 32 + 16 * (row % 2),
+                y = (row * 256) / 12;
+              const lightness = 78 + 10 * random();
+              ctx.fillStyle = 'hsl(44,18%,' + lightness + '%)';
+              ctx.fillRect(x + 1, y + 1, 30, 19.33);
+              ctx.fillStyle = '#ffefc047';
+              ctx.fillRect(x + 2, y + 1, 27, 1.5);
+            }
+        }
+        for (let i = 0; i < 1300; i++) {
+          ctx.fillStyle = i % 2 ? '#5f663744' : '#ffffd947';
           const x = random() * 256,
             y = random() * 256;
           if (hex === '#64865b') {
             ctx.fillRect(x, y, 1, 3 + random() * 6);
           } else {
-            ctx.fillRect(x, y, 4 + random() * 9, 3 + random() * 6);
+            ctx.fillRect(x, y, 1 + random() * 2, 1 + random() * 2);
           }
         }
         texture.update();
-        texture.uScale = 8;
-        texture.vScale = 8;
+        texture.wrapU = texture.wrapV = 1;
+        texture.uScale = texture.vScale = meadow ? 4 : 1;
         m.diffuseTexture = texture;
       }
       this.materials.set(hex, m);
@@ -412,7 +456,12 @@ export class WorldView {
           );
           path.position.set((line.a.x + line.b.x) / 2, 0.025, (line.a.z + line.b.z) / 2);
           path.rotation.y = Math.atan2(line.b.x - line.a.x, line.b.z - line.a.z);
-          path.material = this.material('#ac9c79');
+          this.pathSurface(
+            path,
+            road.width,
+            Math.hypot(line.b.x - line.a.x, line.b.z - line.a.z),
+            '#ac9c79',
+          );
           path.isPickable = false;
           path.freezeWorldMatrix();
           disposables.push(path);
@@ -492,8 +541,11 @@ export class WorldView {
       }
     }
 
+    const scenery = new Landscape(chunk).build(this.scene, this.material('#ffffff'), size);
+    if (scenery) disposables.push(scenery);
     // Props: mesh dimensions come from the same shape table as the gameplay colliders.
     for (const prop of chunk.props) {
+      if (prop.kind === 'building' || prop.kind === 'tree') continue;
       const shape = propShapes[prop.kind].visual;
       let mesh: Mesh;
       let y: number;
@@ -555,17 +607,7 @@ export class WorldView {
         child.isPickable = false;
         return child;
       };
-      if (prop.kind === 'building') {
-        for (const sign of [-1, 1]) {
-          const roof = detail('roof', 4.9, 0.25, 6.5, sign * 1.9, 3.25, 0, '#714a45');
-          roof.rotation.z = -sign * 0.5;
-          detail('window', 1.1, 1.4, 0.08, sign * 2.5, 0.1, -3.03, '#e2bb70');
-          detail('beam', 0.2, 5, 0.2, sign * 3.85, 0, -3, '#443b31');
-        }
-        detail('door', 1.2, 2.6, 0.08, 0, -1.2, -3.03, '#403e32');
-      } else if (prop.kind === 'tree') {
-        detail('trunk', 0.75, 2.5, 0.75, 0, -1.75, 0, '#655441');
-      } else if (prop.kind === 'fence') {
+      if (prop.kind === 'fence') {
         for (const x of [-4.7, 0, 4.7]) detail('post', 0.3, 1.6, 0.3, x, 0.1, 0, '#68513a');
       }
       mesh.freezeWorldMatrix();

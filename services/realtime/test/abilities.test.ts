@@ -153,6 +153,81 @@ async function wolf(b: Awaited<ReturnType<typeof boot>>, fresh = true) {
 const near = { x: WOLF_HOME.x, z: WOLF_HOME.z - 2.5 };
 
 describe('class abilities over the realtime protocol', { timeout: 60_000 }, () => {
+  it('specialises out of combat, pushes the new profile and keeps the chosen path across relog', async () => {
+    const b = await boot();
+    const id = await wolf(b);
+    const p = await player('class.ranger', { x: WOLF_HOME.x, z: WOLF_HOME.z - 21 });
+    await handle.db
+      .update(schema.characters)
+      .set({ level: 10 })
+      .where(eq(schema.characters.id, p.characterId));
+    const c = await join(b, p);
+    const shot = 'spec.ranger.marksman';
+    const initial = b.zone().getPlayer(p.characterId)!.stats.agility!;
+    c.send('character.specialise', { specialisationId: shot, expectedId: null });
+    const stats = (await c.waitFor('character.stats', (m) => m.d.stats.specialisationId === shot)).d
+      .stats;
+    expect(stats.fromSpecialisation).toEqual({ agility: 7, attack_power: 3 });
+    expect(b.zone().getPlayer(p.characterId)!.stats.agility).toBe(initial + 7);
+    c.send('target.set', { entityId: id });
+    c.send('ability.use', { abilityId: 'ability.ranger.aimed_shot' });
+    await c.waitFor('combat.damage', (m) => m.d.abilityId === 'ability.ranger.aimed_shot');
+    expect(
+      await c.error(
+        c.send('character.specialise', {
+          specialisationId: 'spec.ranger.assassin',
+          expectedId: shot,
+        }),
+      ),
+    ).toBe('CONFLICT');
+    c.ws.close();
+    await sleep(400);
+    const rejoined = await join(b, p);
+    expect(rejoined.all('auth.ok').at(-1)!.d.character.specialisationId).toBe(shot);
+    expect(b.zone().getPlayer(p.characterId)!.stats.agility).toBe(initial + 7);
+    rejoined.ws.close();
+  });
+  it('authenticates Ranger and Cleric, delivers ranged damage and valid party healing over WebSocket', async () => {
+    const b = await boot();
+    const w = await wolf(b);
+    const pos = { x: WOLF_HOME.x, z: WOLF_HOME.z - 20 };
+    const ranger = await player('class.ranger', pos);
+    const healer = await player('class.cleric', { ...pos, x: pos.x + 2 });
+    await handle.db
+      .update(schema.characters)
+      .set({ currentHealth: 25 })
+      .where(eq(schema.characters.id, ranger.characterId));
+    const rc = await join(b, ranger);
+    const hc = await join(b, healer);
+    const entityId = rc.all('auth.ok').at(-1)!.d.entityId;
+    hc.send('target.set', { entityId });
+    const mend = { abilityId: 'ability.cleric.mend' };
+    expect(await hc.error(hc.send('ability.use', mend))).toBe('INVALID_TARGET');
+    hc.send('party.invite', { characterId: ranger.characterId });
+    const invite = (await rc.waitFor('party.update', (m) => !!m.d.invitation)).d.invitation!;
+    rc.send('party.respond', { invitationId: invite.id, accept: true });
+    await hc.waitFor('party.update', (m) => m.d.members.length === 2);
+    hc.send('ability.use', mend);
+    const change = await rc.waitFor(
+      'entity.health',
+      (m) => m.d.entityId === entityId && !!m.d.heal,
+    );
+    expect(change.d.heal).toMatchObject({ amount: 30, abilityId: mend.abilityId });
+    expect(change.d.health).toBeGreaterThanOrEqual(55);
+    expect(
+      (await hc.waitFor('ability.state', (m) => (m.d.resource?.fullAt ?? 0) > m.d.serverTime)).d
+        .resource?.maximum,
+    ).toBe(130);
+    expect(await hc.error(hc.send('ability.use', mend))).toBe('ON_COOLDOWN');
+    rc.send('target.set', { entityId: w });
+    rc.send('ability.use', { abilityId: 'ability.ranger.aimed_shot' });
+    expect(
+      (await rc.waitFor('combat.damage', (m) => m.d.abilityId === 'ability.ranger.aimed_shot')).d
+        .targetId,
+    ).toBe(w);
+    hc.ws.close();
+    rc.ws.close();
+  });
   it('Warrior: Heavy Strike hits once; spam, simultaneous and replayed requests never execute twice', async () => {
     const b = await boot();
     const w = await wolf(b);

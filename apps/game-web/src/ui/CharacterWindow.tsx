@@ -1,3 +1,4 @@
+import { pathBonus } from '@mmo/game-data';
 import { STAT_LABELS, STAT_ORDER } from '@mmo/ui';
 import { useGame } from './context';
 import { ItemSlot } from './ItemSlot';
@@ -32,6 +33,7 @@ export function CharacterWindow() {
       id="character"
       title={`${state.character.name} — level ${state.character.level} ${cls.name}`}
     >
+      <Specialisations />
       <div className="paperdoll">
         <div className="equip-col">{LEFT.map(slot)}</div>
         <div className="equip-col">{[...RIGHT, ...extra].map(slot)}</div>
@@ -39,6 +41,60 @@ export function CharacterWindow() {
       <div className="equip-row">{BOTTOM.map(slot)}</div>
       <StatsTable />
     </Window>
+  );
+}
+
+function Specialisations() {
+  const { state, gameData, combat } = useGame();
+  const { classId, specialisationId, level } = state.character;
+  const cls = gameData.characterClass(classId);
+  const current = specialisationId ? gameData.specialisations.get(specialisationId) : undefined;
+  const paths = cls.specialisationIds.flatMap((id) => {
+    const path = gameData.specialisations.get(id);
+    if (!path) return [];
+    const bonus = pathBonus(cls, Math.max(level, path.unlockLevel), path);
+    if (!bonus) return [];
+    return [{ path, bonus }];
+  });
+  if (!paths.length) return null;
+  const inBattle = state.target.attacking || state.vitals?.inCombat || state.vitals?.dead;
+  const first = Math.min(...paths.map((p) => p.path.unlockLevel));
+  return (
+    <details className="specialisations">
+      <summary>
+        {current
+          ? current.name
+          : level >= first
+            ? 'Choose a specialisation'
+            : `Specialisations · Level ${first}`}
+      </summary>
+      <p>One path at a time. Switch freely outside combat. Bonuses increase every ten levels.</p>
+      {paths.map(({ path, bonus }) => (
+        <button
+          type="button"
+          key={path.id}
+          data-testid={`path-${path.id}`}
+          disabled={
+            !!inBattle ||
+            state.connection !== 'open' ||
+            level < path.unlockLevel ||
+            specialisationId === path.id
+          }
+          aria-pressed={specialisationId === path.id}
+          onClick={() => combat.specialise(path.id)}
+        >
+          <strong>
+            {path.name}
+            {specialisationId === path.id ? ' ✓' : ''}
+          </strong>
+          <small>
+            {STAT_ORDER.filter((k) => bonus[k] !== undefined)
+              .map((k) => `+${bonus[k]} ${STAT_LABELS[k]}`)
+              .join(' · ')}
+          </small>
+        </button>
+      ))}
+    </details>
   );
 }
 

@@ -155,6 +155,41 @@
       "when": 1791581832287,
       "tag": "0021_brave_husk",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798107855497,
+      "tag": "0022_social",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798107925911,
+      "tag": "0023_direct_offers",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798108211453,
+      "tag": "0024_craft_queue",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798108556327,
+      "tag": "0025_bell_roads",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798108690359,
+      "tag": "0026_social_blocks",
+      "breakpoints": true
     }
   ]
 }

@@ -51,7 +51,10 @@ export function ItemTooltip({ item, compare = true }: { item: Item; compare?: bo
         <span>{itemTypeLine(gameData, item)}</span>
         {t.equipment && <span>Item level {t.itemLevel}</span>}
       </div>
-      {t.equipment?.weapon && (
+      {inst.durability?.current === 0 && (
+        <div className="tt-unmet">Broken · no bonuses. Repair at a merchant.</div>
+      )}
+      {t.equipment?.weapon && inst.durability?.current !== 0 && (
         <div className="tt-row">
           <span>
             {t.equipment.weapon.minDamage}–{t.equipment.weapon.maxDamage} damage

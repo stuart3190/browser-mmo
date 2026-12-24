@@ -1,0 +1,316 @@
+{
+  "abilities": [
+    {
+      "id": "ability.common.attack",
+      "name": "Attack",
+      "description": "Toggle automatic attacks with your weapon against your target.",
+      "classId": null,
+      "targeting": "enemy",
+      "rangeMeters": 3.5,
+      "cooldownMs": 0,
+      "castTimeMs": 0,
+      "resourceCost": 0,
+      "unlockLevel": 1,
+      "autoAttack": true,
+      "icon": { "glyph": "⚔", "color": "#c9c9c9" }
+    },
+    {
+      "id": "ability.warrior.heavy_strike",
+      "name": "Heavy Strike",
+      "description": "A powerful melee blow: weapon damage plus a bonus that grows with Strength.",
+      "classId": "class.warrior",
+      "targeting": "enemy",
+      "rangeMeters": 3.5,
+      "cooldownMs": 6000,
+      "castTimeMs": 0,
+      "resourceCost": 0,
+      "unlockLevel": 1,
+      "damage": {
+        "school": "physical",
+        "base": { "min": 8, "max": 12 },
+        "weaponMultiplier": 1,
+        "scaling": { "strength": 0.8, "attack_power": 0.5 }
+      },
+      "icon": { "glyph": "HS", "color": "#d9822b" },
+      "visual": "melee"
+    },
+    {
+      "id": "ability.warrior.battle_strike",
+      "name": "Battle Strike",
+      "description": "A crushing strike that hits far harder than Heavy Strike. Unlocks at level 2.",
+      "classId": "class.warrior",
+      "targeting": "enemy",
+      "rangeMeters": 3.5,
+      "cooldownMs": 12000,
+      "castTimeMs": 0,
+      "resourceCost": 0,
+      "unlockLevel": 2,
+      "damage": {
+        "school": "physical",
+        "base": { "min": 14, "max": 18 },
+        "weaponMultiplier": 1.5,
+        "scaling": { "strength": 1, "attack_power": 0.5 }
+      },
+      "icon": { "glyph": "BS", "color": "#e04a3c" },
+      "visual": "melee"
+    },
+    {
+      "id": "ability.mage.firebolt",
+      "name": "Firebolt",
+      "description": "Hurl a bolt of fire at a distant enemy. Scales with Intellect and Spell Power.",
+      "classId": "class.mage",
+      "targeting": "enemy",
+      "rangeMeters": 25,
+      "cooldownMs": 4000,
+      "castTimeMs": 0,
+      "resourceCost": 0,
+      "unlockLevel": 1,
+      "damage": {
+        "school": "magic",
+        "base": { "min": 12, "max": 18 },
+        "weaponMultiplier": 0,
+        "scaling": { "intellect": 0.8, "spell_power": 1 }
+      },
+      "icon": { "glyph": "FB", "color": "#ff7a1a" },
+      "visual": "projectile"
+    },
+    {
+      "id": "ability.mage.flame_burst",
+      "name": "Flame Burst",
+      "description": "An intense burst of flame at range. Unlocks at level 2.",
+      "classId": "class.mage",
+      "targeting": "enemy",
+      "rangeMeters": 20,
+      "cooldownMs": 10000,
+      "castTimeMs": 0,
+      "resourceCost": 0,
+      "unlockLevel": 2,
+      "damage": {
+        "school": "magic",
+        "base": { "min": 22, "max": 30 },
+        "weaponMultiplier": 0,
+        "scaling": { "intellect": 1.2, "spell_power": 1.2 }
+      },
+      "icon": { "glyph": "FL", "color": "#ffcf40" },
+      "visual": "projectile"
+    },
+    {
+      "id": "ability.warrior.shield_wall",
+      "name": "Shield Wall",
+      "description": "Placeholder ability. No combat implementation exists yet.",
+      "targeting": "self",
+      "rangeMeters": 0,
+      "cooldownMs": 60000,
+      "castTimeMs": 0,
+      "resourceCost": 0,
+      "unlockLevel": 10,
+      "effects": [],
+      "placeholder": true
+    },
+    {
+      "id": "ability.warrior.whirlwind",
+      "name": "Whirlwind",
+      "description": "Placeholder ability. No combat implementation exists yet.",
+      "targeting": "aoe_self",
+      "rangeMeters": 5,
+      "cooldownMs": 10000,
+      "castTimeMs": 0,
+      "resourceCost": 0,
+      "unlockLevel": 10,
+      "effects": [],
+      "placeholder": true
+    },
+    {
+      "id": "ability.mage.frost_nova",
+      "name": "Frost Nova",
+      "description": "Placeholder ability. No combat implementation exists yet.",
+      "targeting": "aoe_self",
+      "rangeMeters": 8,
+      "cooldownMs": 20000,
+      "castTimeMs": 0,
+      "resourceCost": 0,
+      "unlockLevel": 10,
+      "effects": [],
+      "placeholder": true
+    },
+    {
+      "id": "ability.ranger.aimed_shot",
+      "name": "Aimed Shot",
+      "description": "Placeholder ability. No combat implementation exists yet.",
+      "targeting": "enemy",
+      "rangeMeters": 35,
+      "cooldownMs": 6000,
+      "castTimeMs": 0,
+      "resourceCost": 0,
+      "unlockLevel": 1,
+      "effects": [],
+      "placeholder": true
+    },
+    {
+      "id": "ability.ranger.call_companion",
+      "name": "Call Companion",
+      "description": "Placeholder ability. No combat implementation exists yet.",
+      "targeting": "self",
+      "rangeMeters": 0,
+      "cooldownMs": 5000,
+      "castTimeMs": 0,
+      "resourceCost": 0,
+      "unlockLevel": 10,
+      "effects": [],
+      "placeholder": true
+    },
+    {
+      "id": "ability.cleric.mend",
+      "name": "Mend",
+      "description": "Placeholder ability. No combat implementation exists yet.",
+      "targeting": "ally",
+      "rangeMeters": 30,
+      "cooldownMs": 0,
+      "castTimeMs": 0,
+      "resourceCost": 0,
+      "unlockLevel": 1,
+      "effects": [],
+      "placeholder": true
+    },
+    {
+      "id": "ability.cleric.smite",
+      "name": "Smite",
+      "description": "Placeholder ability. No combat implementation exists yet.",
+      "targeting": "enemy",
+      "rangeMeters": 25,
+      "cooldownMs": 0,
+      "castTimeMs": 0,
+      "resourceCost": 0,
+      "unlockLevel": 1,
+      "effects": [],
+      "placeholder": true
+    }
+  ],
+  "classes": [
+    {
+      "id": "class.warrior",
+      "name": "Warrior",
+      "description": "Placeholder melee class.",
+      "resource": "rage",
+      "baseStats": {
+        "strength": 12,
+        "agility": 8,
+        "intellect": 4,
+        "stamina": 12,
+        "spirit": 5,
+        "max_health": 120,
+        "movement_speed": 6
+      },
+      "statsPerLevel": { "strength": 2, "agility": 1, "stamina": 2, "max_health": 14 },
+      "armorProficiencies": ["plate", "mail", "leather", "cloth", "shield"],
+      "weaponProficiencies": ["sword", "axe", "mace", "dagger", "crossbow"],
+      "baseAbilityIds": [
+        "ability.common.attack",
+        "ability.warrior.heavy_strike",
+        "ability.warrior.battle_strike"
+      ],
+      "specialisationIds": [
+        "spec.warrior.guardian",
+        "spec.warrior.berserker",
+        "spec.warrior.warlord"
+      ],
+      "playable": true,
+      "placeholder": true
+    },
+    {
+      "id": "class.mage",
+      "name": "Mage",
+      "description": "Placeholder magic class.",
+      "resource": "mana",
+      "baseStats": {
+        "strength": 4,
+        "agility": 6,
+        "intellect": 14,
+        "stamina": 8,
+        "spirit": 10,
+        "max_health": 90,
+        "max_mana": 150,
+        "movement_speed": 6
+      },
+      "statsPerLevel": {
+        "intellect": 2,
+        "spirit": 1,
+        "stamina": 1,
+        "max_health": 9,
+        "max_mana": 15
+      },
+      "armorProficiencies": ["cloth"],
+      "weaponProficiencies": ["staff", "wand", "dagger"],
+      "baseAbilityIds": [
+        "ability.common.attack",
+        "ability.mage.firebolt",
+        "ability.mage.flame_burst"
+      ],
+      "specialisationIds": [
+        "spec.mage.fire",
+        "spec.mage.frost",
+        "spec.mage.arcane",
+        "spec.mage.necromancy"
+      ],
+      "playable": true,
+      "placeholder": true
+    },
+    {
+      "id": "class.ranger",
+      "name": "Ranger",
+      "description": "Placeholder ranged/hybrid class.",
+      "resource": "focus",
+      "baseStats": {
+        "strength": 7,
+        "agility": 14,
+        "intellect": 6,
+        "stamina": 10,
+        "spirit": 6,
+        "max_health": 105,
+        "movement_speed": 6
+      },
+      "statsPerLevel": { "agility": 2, "stamina": 1, "strength": 1, "max_health": 11 },
+      "armorProficiencies": ["mail", "leather", "cloth"],
+      "weaponProficiencies": ["bow", "crossbow", "dagger", "sword", "axe"],
+      "baseAbilityIds": ["ability.ranger.aimed_shot"],
+      "specialisationIds": [
+        "spec.ranger.marksman",
+        "spec.ranger.beastmaster",
+        "spec.ranger.assassin"
+      ],
+      "placeholder": true
+    },
+    {
+      "id": "class.cleric",
+      "name": "Cleric",
+      "description": "Placeholder healer/support class.",
+      "resource": "mana",
+      "baseStats": {
+        "strength": 8,
+        "agility": 5,
+        "intellect": 11,
+        "stamina": 10,
+        "spirit": 12,
+        "max_health": 105,
+        "max_mana": 130,
+        "movement_speed": 6
+      },
+      "statsPerLevel": {
+        "intellect": 1,
+        "spirit": 2,
+        "stamina": 1,
+        "max_health": 11,
+        "max_mana": 12
+      },
+      "armorProficiencies": ["mail", "leather", "cloth", "shield"],
+      "weaponProficiencies": ["mace", "staff", "wand"],
+      "baseAbilityIds": ["ability.cleric.mend", "ability.cleric.smite"],
+      "specialisationIds": [
+        "spec.cleric.healer",
+        "spec.cleric.holy_warrior",
+        "spec.cleric.dark_priest"
+      ],
+      "placeholder": true
+    }
+  ]
+}

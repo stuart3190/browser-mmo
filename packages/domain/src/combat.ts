@@ -3,6 +3,7 @@ import { schema } from '@mmo/db';
 import type { DbOrTx, Tx } from '@mmo/db';
 import {
   applyExperience,
+  bellsRinging,
   maxHealthFromStats,
   rollLootTable,
   xpForKill,
@@ -18,6 +19,7 @@ import { applyKillToQuestsInTx } from './quests';
 import { grantItemInTx, countCharacterItems } from './items';
 import type { ItemRow } from './items';
 import { itemViews } from './mappers';
+import { victoryWear } from './condition';
 import { getCharacterStats } from './stats';
 import { inTransaction } from './tx';
 
@@ -55,19 +57,26 @@ export async function getCombatProfile(
   if (!character) throw new DomainError(ErrorCode.NOT_FOUND, 'Character not found');
   const stats = (await getCharacterStats(db, ctx, characterId)).total;
   const [mainHand] = await db
-    .select({ templateId: schema.itemInstances.templateId })
+    .select({
+      templateId: schema.itemInstances.templateId,
+      condition: schema.itemInstances.durabilityCurrent,
+    })
     .from(schema.itemInstances)
     .where(
       and(
         eq(schema.itemInstances.locationKind, 'equipped'),
         eq(schema.itemInstances.equipCharacterId, characterId),
-        eq(schema.itemInstances.equipSlot, 'main_hand'),
+        eq(
+          schema.itemInstances.equipSlot,
+          character.classId === 'class.ranger' ? 'ranged' : 'main_hand',
+        ),
       ),
     );
   const rules = ctx.gameData.raw.combatRules;
-  const weaponBlock = mainHand
-    ? ctx.gameData.template(mainHand.templateId).equipment?.weapon
-    : null;
+  const weaponBlock =
+    mainHand && mainHand.condition !== 0
+      ? ctx.gameData.template(mainHand.templateId).equipment?.weapon
+      : null;
   const weapon = weaponBlock
     ? {
         min: weaponBlock.minDamage,
@@ -133,6 +142,7 @@ export interface KillReward {
   levelsGained: number;
   /** Every item row whose state changed (bag stacks and/or mailbox deliveries). */
   items: Item[];
+  worn: Item[];
   gold: number;
   /** Drops that did not fit the bags and were delivered to the mailbox ("Recovered loot"). */
   mailedItems: { itemTemplateId: string; quantity: number }[];
@@ -146,6 +156,7 @@ export interface AwardKillInput {
   enemyId: string;
   zoneId: string;
   shareCount?: number;
+  diedAt?: Date;
   receivesLoot?: boolean;
 }
 
@@ -180,9 +191,12 @@ export async function awardKillInTx(
     throw new DomainError(ErrorCode.NOT_FOUND, 'Character not found');
   const actor = { accountId: character.accountId, characterId: character.id };
 
+  const worn = await victoryWear(tx, ctx, actor, input.killId);
   // XP / level
   const xpGained = Math.floor(
-    xpForKill(rules, enemy.xpReward, enemy.level, character.level, curve) / (input.shareCount ?? 1),
+    (xpForKill(rules, enemy.xpReward, enemy.level, character.level, curve) *
+      (input.diedAt && bellsRinging(enemy.id, input.diedAt.getTime()) ? 1.5 : 1)) /
+      (input.shareCount ?? 1),
   );
   const progressed = applyExperience(curve, { level: character.level, xp: character.xp }, xpGained);
   if (xpGained > 0) {
@@ -323,6 +337,7 @@ export async function awardKillInTx(
     xp: progressed.xp,
     xpToNext: xpToNextLevel(curve, progressed.level),
     levelsGained: progressed.levelsGained,
+    worn,
     items: await itemViews(tx, ctx.gameData, changed),
     gold,
     mailedItems,
@@ -472,6 +487,7 @@ export async function processKillEvent(
             characterId,
             enemyId: event.enemyId,
             zoneId: event.zoneId,
+            diedAt: event.diedAt,
             shareCount: recipients.length,
             receivesLoot: characterId === lootOwner,
           }),

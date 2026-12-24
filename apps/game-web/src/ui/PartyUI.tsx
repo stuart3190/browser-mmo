@@ -2,8 +2,9 @@ import { useGame } from './context';
 import { Window } from './Window';
 
 export function PartySummary() {
-  const { state, party } = useGame();
+  const { state, party, combat } = useGame();
   const p = state.party;
+  const canHeal = state.character.classId === 'class.cleric';
   if (!p.partyId && !p.invitation) return null;
   return (
     <aside
@@ -23,20 +24,44 @@ export function PartySummary() {
           <button className="party-heading" onClick={() => state.toggle('party')}>
             Party · {p.members.length}/5
           </button>
-          {p.members.map((m) => (
-            <div key={m.characterId} className="party-member">
-              <span>
-                {m.characterId === p.leaderCharacterId ? '♜ ' : ''}
-                {m.name}
-              </span>
-              <span>{m.online ? `${m.health}/${m.maxHealth}` : 'Reconnecting'}</span>
-              <progress
-                max={m.maxHealth}
-                value={m.online ? m.health : 0}
-                aria-label={`${m.name} health`}
-              />
-            </div>
-          ))}
+          {p.members.map((m) => {
+            const target = canHeal
+              ? [...state.world.values()].find((e) => e.characterId === m.characterId)
+              : undefined;
+            const info = (
+              <>
+                <span>
+                  {m.characterId === p.leaderCharacterId ? '♜ ' : ''}
+                  {m.name}
+                </span>
+                <span>{m.online ? `${m.health}/${m.maxHealth}` : 'Reconnecting'}</span>
+                <progress
+                  max={m.maxHealth}
+                  value={m.online ? m.health : 0}
+                  aria-label={`${m.name} health`}
+                />
+              </>
+            );
+            return canHeal ? (
+              <button
+                className="party-member member-target"
+                key={m.characterId}
+                type="button"
+                disabled={!m.online || !target || target.dead}
+                aria-pressed={!!target && target.id === state.target.id}
+                aria-label={`Select ${m.name} for Mend`}
+                onClick={() => {
+                  if (target) combat.target(target.id);
+                }}
+              >
+                {info}
+              </button>
+            ) : (
+              <div key={m.characterId} className="party-member">
+                {info}
+              </div>
+            );
+          })}
         </>
       )}
     </aside>
@@ -90,6 +115,14 @@ export function PartyPanel() {
             Disconnected members keep their place for two minutes. A departing leader passes
             leadership to the next member.
           </p>
+          <button
+            onClick={() => {
+              state.toggle('party', false);
+              state.toggle('social', true);
+            }}
+          >
+            Party chat
+          </button>
           <button onClick={() => party.leave()}>Leave party</button>
           {p.leaderCharacterId === state.character.id && (
             <button onClick={() => party.disband()}>Disband party</button>

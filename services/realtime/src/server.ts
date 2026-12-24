@@ -8,12 +8,14 @@ import { and, eq, isNull, ne, sql } from 'drizzle-orm';
 import { schema } from '@mmo/db';
 import type { DomainContext, SessionService } from '@mmo/domain';
 import {
+  canSendInvitation,
   admitDungeon,
   completeDungeon,
   instanceKey,
   professionState,
   finishCraft,
   consumeRemedy,
+  abandonQuest,
   acceptQuest,
   activeRespawns,
   characterFromRow,
@@ -21,10 +23,12 @@ import {
   harvestResource,
   exchangeAtNpc,
   sellAtNpc,
+  repairAtNpc,
   getDiscoveries,
   discoverLocations,
   dueKillEvents,
   getCombatProfile,
+  selectSpecialisation,
   getQuestLog,
   npcDialogue,
   processKillEvent,
@@ -271,6 +275,8 @@ export function createRealtimeServer(deps: RealtimeDeps) {
   });
 
   const upgrades = new RateLimit(20, 2);
+  const chatLimit = new RateLimit(6, 1);
+  const partyInvites = new RateLimit(5, 0.25);
   const wss = new WebSocketServer({
     noServer: true,
     maxPayload: MAX_CLIENT_FRAME_BYTES,
@@ -409,18 +415,23 @@ export function createRealtimeServer(deps: RealtimeDeps) {
     }
     wsMessages.inc({ type: msg.t, result: 'accepted' });
     const expensive = [
+      'party.invite',
+      'party.respond',
       'auth.hello',
       'interact.pickup',
       'npc.interact',
       'npc.service',
       'npc.sell',
+      'npc.repair',
       'quest.accept',
+      'quest.abandon',
       'quest.turn_in',
       'world.travel',
       'dungeon.command',
       'craft.finish',
       'consumable.use',
       'systems.inspect',
+      'character.specialise',
     ].includes(msg.t);
     if (expensive && (conn.working || activeWork >= 8 || !conn.workBucket.take(now))) {
       return sendError(conn, ErrorCode.RATE_LIMITED, 'Database work limit reached', msg.seq);
@@ -1131,16 +1142,48 @@ export function createRealtimeServer(deps: RealtimeDeps) {
       case 'world.travel':
         await travel(conn, player, msg.d.travelId, msg.seq);
         break;
-      case 'party.invite':
+      case 'party.invite': {
         if (player.zone.zone.instanced)
           throw new DomainError(ErrorCode.CONFLICT, 'Dungeon membership is fixed for this run');
-        player.zone.parties.invite(player.characterId, msg.d.characterId, now);
+        if (!partyInvites.take(player.accountId, now))
+          throw new DomainError(ErrorCode.RATE_LIMITED, 'Wait a moment before inviting again.');
+        const target = byCharacter.get(msg.d.characterId);
+        if (!target?.player || target.player.zone !== player.zone)
+          throw new DomainError(ErrorCode.CONFLICT, 'Invite a player in this zone.');
+        const allowed = await canSendInvitation(ctx.db, player.accountId, target.player.accountId);
+        if (
+          !allowed ||
+          byCharacter.get(player.characterId) !== conn ||
+          byCharacter.get(msg.d.characterId) !== target ||
+          target.player.zone !== player.zone
+        )
+          throw new DomainError(ErrorCode.FORBIDDEN, 'That invitation is unavailable.');
+        player.zone.parties.invite(player.characterId, msg.d.characterId, Date.now());
         player.zone.syncParties();
         return;
-      case 'party.respond':
-        player.zone.parties.respond(player.characterId, msg.d.invitationId, msg.d.accept, now);
+      }
+      case 'party.respond': {
+        const { invitationId, accept } = msg.d;
+        const sender = player.zone.parties.pendingInviter(player.characterId, invitationId);
+        // Recheck an outstanding invite on acceptance. A block can arrive
+        // between showing the prompt and answering it.
+        if (accept && sender) {
+          const inviter = byCharacter.get(sender);
+          if (
+            !inviter?.player ||
+            !(await canSendInvitation(ctx.db, player.accountId, inviter.player.accountId)) ||
+            byCharacter.get(sender) !== inviter ||
+            byCharacter.get(player.characterId) !== conn
+          ) {
+            player.zone.parties.respond(player.characterId, invitationId, false, Date.now());
+            player.zone.syncParties();
+            throw new DomainError(ErrorCode.FORBIDDEN, 'That invitation is unavailable.');
+          }
+        }
+        player.zone.parties.respond(player.characterId, invitationId, accept, Date.now());
         player.zone.syncParties();
         return;
+      }
       case 'party.leave':
       case 'party.disband':
         if (player.zone.zone.instanced)
@@ -1204,12 +1247,43 @@ export function createRealtimeServer(deps: RealtimeDeps) {
         flush();
         return;
       }
+      case 'character.specialise': {
+        const requirePeace = () => {
+          const here = player.zone.getPlayer(player.characterId);
+          if (
+            !here ||
+            byCharacter.get(player.characterId) !== conn ||
+            conn.transferring ||
+            !ownership.active ||
+            crashed
+          )
+            throw new DomainError(ErrorCode.CONFLICT, 'Rejoin the world before switching paths');
+          if (
+            here.dead ||
+            here.attacking ||
+            player.zone.isThreatened(player.characterId) ||
+            (here.lastCombatAtMs > 0 &&
+              Date.now() - here.lastCombatAtMs < ctx.gameData.raw.combatRules.combatTimeoutMs)
+          )
+            throw new DomainError(ErrorCode.CONFLICT, 'Change paths while alive and out of combat');
+        };
+        requirePeace();
+        await selectSpecialisation(
+          ctx,
+          { ...msg.d, accountId: player.accountId, characterId: player.characterId },
+          requirePeace,
+        );
+        await refreshCombat(player.characterId);
+        await sync.fullState(syncTarget(conn));
+        return;
+      }
       case 'ability.use': {
         const r = player.zone.useAbility(player.characterId, msg.d.abilityId, now);
         abilityUses.inc({ outcome: r.outcome });
         flush();
         return;
       }
+      case 'npc.repair':
       case 'npc.sell':
       case 'npc.service': {
         const { npcId } = player.zone.npcInteraction(player.characterId, msg.d.entityId);
@@ -1222,8 +1296,8 @@ export function createRealtimeServer(deps: RealtimeDeps) {
         )
           throw new DomainError(ErrorCode.CONFLICT, 'Leave combat before using a service');
         const result =
-          msg.t === 'npc.sell'
-            ? await sellAtNpc(ctx, {
+          msg.t !== 'npc.service'
+            ? await (msg.t === 'npc.sell' ? sellAtNpc : repairAtNpc)(ctx, {
                 accountId: player.accountId,
                 characterId: player.characterId,
                 npcId,
@@ -1247,6 +1321,7 @@ export function createRealtimeServer(deps: RealtimeDeps) {
         await pushQuestLog(conn, true);
         await sendDialogue(conn, msg.d.entityId, npcId);
         await sendSystems(conn);
+        if (msg.t === 'npc.repair') await refreshCombat(player.characterId);
         // Completion acknowledgement follows all reconciliation work. An early ACK lets a
         // fast client start its next exchange while this connection still owns the work slot.
         send(
@@ -1269,6 +1344,17 @@ export function createRealtimeServer(deps: RealtimeDeps) {
         questsMetric.inc({ action: 'accept' });
         await pushQuestLog(conn);
         await sendDialogue(conn, msg.d.entityId, npcId, msg.seq);
+        return;
+      }
+      case 'quest.abandon': {
+        await abandonQuest(ctx, {
+          accountId: player.accountId,
+          characterId: player.characterId,
+          questId: msg.d.questId,
+          acceptedAt: msg.d.acceptedAt,
+        });
+        questsMetric.inc({ action: 'abandon' });
+        await pushQuestLog(conn, true);
         return;
       }
       case 'quest.turn_in': {
@@ -1320,6 +1406,8 @@ export function createRealtimeServer(deps: RealtimeDeps) {
         return;
       }
       case 'chat.send':
+        if (!chatLimit.take(player.accountId, now))
+          throw new DomainError(ErrorCode.RATE_LIMITED, 'Give others a chance to speak.');
         player.zone.chat(player.characterId, msg.d.channel, msg.d.text, now);
         return;
       case 'target.set':
@@ -1710,7 +1798,13 @@ export function createRealtimeServer(deps: RealtimeDeps) {
         },
       });
     }
-    if (reward.levelsGained > 0) await refreshCombat(reward.characterId);
+    if (conn && reward.worn.length)
+      send(conn, {
+        t: 'inventory.updated',
+        d: { reason: 'sync', items: reward.worn, removed: [] },
+      });
+    if (reward.levelsGained > 0 || reward.worn.some((i) => i.instance.durability?.current === 0))
+      await refreshCombat(reward.characterId);
     if (reward.questsProgressed.length > 0) pushQuestLogFor(reward.characterId);
     logger.info(
       {
@@ -1887,6 +1981,9 @@ export function createRealtimeServer(deps: RealtimeDeps) {
     try {
       for (const conn of byCharacter.values()) {
         if (conn.player) {
+          // Refresh open social panels after a listener reconnect without
+          // showing unrelated players a new-message badge.
+          send(conn, { t: 'social.changed', d: { resync: true } });
           await sync.fullState(syncTarget(conn));
           await refreshCombat(conn.player.characterId);
           await pushQuestLog(conn, true);
@@ -2157,7 +2254,7 @@ export function questEvents(
   prev: QuestView[],
   next: QuestView[],
 ): {
-  kind: 'accepted' | 'progress' | 'objective_complete' | 'ready' | 'completed';
+  kind: 'accepted' | 'abandoned' | 'progress' | 'objective_complete' | 'ready' | 'completed';
   questId: string;
   objectiveId: string | null;
 }[] {
@@ -2167,6 +2264,8 @@ export function questEvents(
     const old = before.get(q.questId);
     const wasOn = old?.state === 'active' || old?.state === 'ready_to_turn_in';
     const isOn = q.state === 'active' || q.state === 'ready_to_turn_in';
+    if (wasOn && q.state === 'available')
+      out.push({ kind: 'abandoned', questId: q.questId, objectiveId: null });
     if (isOn && !wasOn) out.push({ kind: 'accepted', questId: q.questId, objectiveId: null });
     if (isOn && wasOn) {
       for (const o of q.objectives) {

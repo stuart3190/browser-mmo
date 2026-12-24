@@ -20,6 +20,10 @@ export class QuestActions {
     if (d) this.net.send('quest.accept', { entityId: d.entityId, questId });
   }
 
+  abandon(questId: string, acceptedAt: string): void {
+    this.net.send('quest.abandon', { questId, acceptedAt });
+  }
+
   turnIn(questId: string): void {
     const d = this.state.dialogue;
     if (d) this.net.send('quest.turn_in', { entityId: d.entityId, questId });
@@ -39,6 +43,16 @@ export class QuestActions {
     const d = this.state.dialogue;
     if (d)
       this.net.send('npc.sell', {
+        entityId: d.entityId,
+        itemId,
+        expectedVersion,
+        requestId: crypto.randomUUID(),
+      });
+  }
+  repair(itemId: string, expectedVersion: number): void {
+    const d = this.state.dialogue;
+    if (d)
+      this.net.send('npc.repair', {
         entityId: d.entityId,
         itemId,
         expectedVersion,

@@ -1,42 +1,6 @@
 import { z } from 'zod';
 import { TimestampSchema, UuidSchema } from './common';
-
-/**
- * Social placeholders. Shapes exist so API contracts for the game client and the future mobile
- * companion app can be designed together. Guilds/friends/messages remain placeholders;
- * the party core is implemented by the authoritative zone.
- */
-
-export const GuildRankSchema = z.object({
-  id: z.string().max(32),
-  name: z.string().max(32),
-  order: z.number().int(),
-  permissions: z.array(
-    z.enum(['invite', 'kick', 'promote', 'vault_deposit', 'vault_withdraw', 'edit_motd']),
-  ),
-});
-
-export const GuildSchema = z.object({
-  id: UuidSchema,
-  name: z.string().min(3).max(32),
-  tag: z.string().min(2).max(5),
-  leaderCharacterId: UuidSchema,
-  ranks: z.array(GuildRankSchema),
-  motd: z.string().max(500),
-  createdAt: TimestampSchema,
-  placeholder: z.literal(true),
-});
-export type Guild = z.infer<typeof GuildSchema>;
-
-export const FriendshipSchema = z.object({
-  /** Friendships are account-level so they survive alt characters. */
-  accountId: UuidSchema,
-  friendAccountId: UuidSchema,
-  status: z.enum(['pending_outgoing', 'pending_incoming', 'accepted', 'blocked']),
-  createdAt: TimestampSchema,
-  placeholder: z.literal(true),
-});
-export type Friendship = z.infer<typeof FriendshipSchema>;
+import { CharacterNameSchema } from './character';
 
 export const PartySchema = z.object({
   id: UuidSchema,
@@ -61,19 +25,78 @@ export const ChatChannelSchema = z.object({
   id: z.string().max(64),
   kind: ChatChannelKindSchema,
   name: z.string().max(64),
-  placeholder: z.literal(true),
 });
 export type ChatChannel = z.infer<typeof ChatChannelSchema>;
 
-export const ChatMessageTextSchema = z.string().min(1).max(500);
+// Chat is plain single-line text. Reject controls and visual direction overrides.
+export const ChatMessageTextSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(500)
+  .regex(/^[^\p{Cc}\u2028-\u202E\u2066-\u2069]+$/u);
+export const GuildNameSchema = z
+  .string()
+  .trim()
+  .min(3)
+  .max(32)
+  .regex(/^[A-Za-z][A-Za-z '-]*$/);
+export const FriendshipSchema = z.object({
+  id: UuidSchema,
+  name: CharacterNameSchema,
+  status: z.enum(['pending_outgoing', 'pending_incoming', 'accepted']),
+});
+export type Friendship = z.infer<typeof FriendshipSchema>;
+
+export const GuildRankSchema = z.enum(['leader', 'member', 'invited']);
+export const GuildSchema = z.object({
+  id: UuidSchema,
+  name: GuildNameSchema,
+  leaderCharacterId: UuidSchema,
+  roster: z
+    .array(z.object({ id: UuidSchema, name: CharacterNameSchema, rank: GuildRankSchema }))
+    .max(50),
+});
+export type Guild = z.infer<typeof GuildSchema>;
 
 export const DirectMessageSchema = z.object({
   id: UuidSchema,
-  fromAccountId: UuidSchema,
-  toAccountId: UuidSchema,
+  author: CharacterNameSchema,
   body: ChatMessageTextSchema,
   sentAt: TimestampSchema,
-  readAt: TimestampSchema.nullable(),
-  placeholder: z.literal(true),
 });
 export type DirectMessage = z.infer<typeof DirectMessageSchema>;
+
+export const SocialViewSchema = z.object({
+  contacts: z.array(FriendshipSchema).max(100),
+  blocked: z.array(z.object({ heroId: UuidSchema, name: CharacterNameSchema })).max(200),
+  guild: GuildSchema.nullable(),
+  invitations: z.array(z.object({ id: UuidSchema, name: GuildNameSchema })).max(10),
+  thread: UuidSchema.nullable(),
+  messages: z.array(DirectMessageSchema).max(50),
+});
+export type SocialView = z.infer<typeof SocialViewSchema>;
+
+// The authenticated account is always derived from the session. Guild operations carry
+// the specific guild ID to protect against stale browser windows after a membership change.
+export const SocialCommandSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('request'), name: CharacterNameSchema }),
+  z.strictObject({ kind: z.literal('block'), name: CharacterNameSchema }),
+  z.strictObject({ kind: z.literal('unblock'), heroId: UuidSchema }),
+  z.strictObject({ kind: z.enum(['accept', 'remove']), friendshipId: UuidSchema }),
+  z.strictObject({ kind: z.literal('create'), name: GuildNameSchema }),
+  z.strictObject({ kind: z.literal('invite'), guildId: UuidSchema, name: CharacterNameSchema }),
+  z.strictObject({ kind: z.enum(['join', 'decline', 'leave', 'disband']), guildId: UuidSchema }),
+  z.strictObject({ kind: z.enum(['kick', 'transfer']), guildId: UuidSchema, targetId: UuidSchema }),
+  z.strictObject({
+    kind: z.literal('whisper'),
+    friendshipId: UuidSchema,
+    body: ChatMessageTextSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('guildChat'),
+    guildId: UuidSchema,
+    body: ChatMessageTextSchema,
+  }),
+]);
+export type SocialCommand = z.infer<typeof SocialCommandSchema>;

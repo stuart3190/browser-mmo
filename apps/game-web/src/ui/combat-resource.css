@@ -1,0 +1,79 @@
+.specialisations {
+  margin: 8px 0;
+  font-size: 13px;
+}
+.specialisations summary {
+  cursor: pointer;
+  color: #dfcb9b;
+  padding: 8px 0;
+}
+.specialisations button {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 4px;
+  text-align: left;
+}
+.specialisations button[aria-pressed='true'] {
+  border-color: #94c797;
+  color: #b7e1b6;
+  opacity: 1;
+}
+.specialisations small {
+  font-size: 12px;
+}
+.bar.bar-resource {
+  height: 12px;
+  background: #111c23;
+}
+.bar.bar-resource .bar-text {
+  line-height: 12px;
+  font-size: 10px;
+  text-transform: capitalize;
+}
+.bar.bar-resource .bar-fill {
+  background: linear-gradient(90deg, #225181, #3b86ba);
+}
+.bar.bar-resource.pool-rage .bar-fill {
+  background: linear-gradient(90deg, #853622, #c37c3f);
+}
+.bar.bar-resource.pool-focus .bar-fill {
+  background: linear-gradient(90deg, #266449, #498751);
+}
+.float-text.healed {
+  color: #8aefcd;
+}
+.ability-bar .ability-cost {
+  position: absolute;
+  right: 4px;
+  top: 2px;
+  font-size: 10px;
+  color: #bbe0f4;
+  line-height: 1.05;
+}
+.ability-bar.touch .ability-cost {
+  right: auto;
+  top: 4px;
+  font-size: 9px;
+}
+.ability-bar.touch .ability:has(.ability-cost) .glyph {
+  margin-top: 6px;
+}
+.login .class-hint {
+  margin: 0;
+  font-size: 13px;
+  color: #c8dcd0;
+  line-height: 1.4;
+}
+.party-summary .member-target {
+  width: 100%;
+  padding: 2px 4px;
+  text-align: left;
+}
+.party-summary .member-target[aria-pressed='true'] {
+  border-color: #8aefcd;
+}

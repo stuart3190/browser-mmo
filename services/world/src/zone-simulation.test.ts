@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEMO_ZONE_ID, getGameData } from '@mmo/game-data';
+import { DEMO_ZONE_ID, getGameData, travelPace } from '@mmo/game-data';
 import { uuidv7 } from '@mmo/shared';
 import { ZoneSimulation } from './zone-simulation';
 
@@ -22,6 +22,22 @@ function sim() {
 }
 
 describe('ZoneSimulation', () => {
+  it('grants travel speed only on overland routes, with the same bounded movement credit', () => {
+    expect(travelPace(6, false, false)).toBe(6);
+    expect(travelPace(6, true, true)).toBe(6);
+    expect(travelPace(6, true, false)).toBe(9);
+    const zoneId = 'zone.aurelian.greenvale_marches';
+    const s = new ZoneSimulation(gd, zoneId);
+    const a = player('Courier');
+    const pos = gd.zone(zoneId).respawnPoints[0]!.position;
+    s.addPlayer(a, pos, 0, 0);
+    for (let i = 1; i <= 20; i++)
+      expect(s.handleMove(a.characterId, { ...pos, x: pos.x + (i % 2) * 0.9 }, 0, i * 100)).toBe(
+        true,
+      );
+    expect(s.handleMove(a.characterId, { ...pos, x: pos.x + 0.9 }, 0, 2000)).toBe(false);
+  });
+
   it('spawns NPCs and pickups from chunk data and sends a snapshot on join', () => {
     const s = sim();
     const a = player('Aria');
@@ -249,4 +265,28 @@ describe('movement distance budget', () => {
     expect(s.handleMove(a.characterId, { x: 3, y: 0, z: 0 }, 0, 100_000)).toBe(true);
     expect(s.handleMove(a.characterId, { x: 0, y: 0, z: 0 }, 0, 100_000)).toBe(false);
   });
+});
+
+it('routes party messages to the current party only, even with a bystander within earshot', () => {
+  const s = sim();
+  const a = player('Ariadne'),
+    b = player('Bran'),
+    c = player('Carys');
+  for (const hero of [a, b, c]) s.addPlayer(hero, { x: 0, y: 0, z: 0 }, 0, 0);
+  s.parties.invite(a.characterId, b.characterId, 1);
+  s.parties.respond(b.characterId, s.parties.view(b.characterId).invitation!.id, true, 2);
+  s.drainOutbox();
+  s.chat(a.characterId, 'party', 'Take the left fork', 3);
+  const out = s.drainOutbox();
+  expect([...out.keys()].sort()).toEqual([a.characterId, b.characterId].sort());
+  expect(out.get(b.characterId)).toMatchObject([
+    { t: 'chat.message', d: { channel: 'party', text: 'Take the left fork' } },
+  ]);
+  expect(() => s.chat(c.characterId, 'party', 'Hello', 4)).toThrow(
+    expect.objectContaining({ code: 'FORBIDDEN' }),
+  );
+  s.parties.leave(b.characterId, false);
+  expect(() => s.chat(b.characterId, 'party', 'Hello', 5)).toThrow(
+    expect.objectContaining({ code: 'FORBIDDEN' }),
+  );
 });

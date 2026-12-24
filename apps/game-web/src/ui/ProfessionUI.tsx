@@ -37,17 +37,17 @@ export function ProfessionWindow() {
       </p>
       <h3>Crafts</h3>
       <p className="small">
-        Start a recipe at the Roadhouse workshop. One craft at a time; your paid materials stay
+        Queue up to three recipes at the workshop. They finish in order. Your materials stay
         reserved across logout and restart. Results go to your bags or Recovered loot.
       </p>
-      {state.systems.jobs.map((j) => (
+      {state.systems.jobs.map((j, index) => (
         <section className="dialogue-quest" key={j.id}>
           <strong>{gameData.raw.serviceOffers?.find((o) => o.id === j.offerId)?.name}</strong>
           <p>
             {j.completed
               ? 'Delivered'
               : now < j.readyAtMs
-                ? `Crafting · ${Math.ceil((j.readyAtMs - now) / 1000)}s remaining`
+                ? `${index > 0 && state.systems.jobs[index - 1]!.readyAtMs > now ? 'Queued' : 'Crafting'} · ${Math.ceil((j.readyAtMs - now) / 1000)}s remaining`
                 : 'Ready to collect'}
           </p>
           {!j.completed && (

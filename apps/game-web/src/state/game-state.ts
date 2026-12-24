@@ -9,7 +9,7 @@ import type {
 import { ItemStore } from '@mmo/ui';
 
 export type WindowId =
-  'inventory' | 'character' | 'bank' | 'quests' | 'party' | 'world' | 'professions';
+  'social' | 'inventory' | 'character' | 'bank' | 'quests' | 'party' | 'world' | 'professions';
 
 export type NpcDialogueView = ServerPayload<'npc.dialogue'>;
 
@@ -66,6 +66,9 @@ export class GameState {
   zoneName = '';
   prompt: string | null = null;
   log: LogLine[] = [];
+  chat: ServerPayload<'chat.message'>[] = [];
+  socialRevision = 0;
+  socialActivity = false;
   toasts: Toast[] = [];
   open = new Set<WindowId>();
   selectedItemId: string | null = null;
@@ -82,6 +85,7 @@ export class GameState {
   // --- abilities (server-provided; times converted to the local clock on receipt) ---
   abilities: { abilityId: string; unlocked: boolean; readyAtLocal: number }[] = [];
   globalReadyAtLocal = 0;
+  resource: { maximum: number; fullAtLocal: number } | null = null;
   // --- quests (all server-provided) ---
   /** The authoritative quest log (replaced on every quest.log). */
   quests: QuestView[] = [];
@@ -90,10 +94,12 @@ export class GameState {
   worldDestinationId: string | null = null;
   discoveries: string[] = [];
 
-  trackQuest(id: string): void {
+  trackQuest(id: string | null): void {
     this.trackedQuestId = id;
+    if (id) this.worldDestinationId = null;
     try {
-      localStorage.setItem(`quest-guide:${this.character.id}`, id);
+      if (id) localStorage.setItem(`quest-guide:${this.character.id}`, id);
+      else localStorage.removeItem(`quest-guide:${this.character.id}`);
     } catch {
       /* Storage is optional. */
     }
@@ -146,6 +152,8 @@ export class GameState {
   }
 
   setStats(stats: CharacterStats): void {
+    if (stats.specialisationId && this.character.specialisationId !== stats.specialisationId)
+      this.character = { ...this.character, specialisationId: stats.specialisationId };
     this.previousStats = this.stats;
     this.stats = stats;
     this.emit();
@@ -174,6 +182,7 @@ export class GameState {
 
   toggle(w: WindowId, force?: boolean): void {
     const on = force ?? !this.open.has(w);
+    if (on && w === 'social') this.socialActivity = false;
     const next = new Set(this.open);
     if (on) next.add(w);
     else next.delete(w);

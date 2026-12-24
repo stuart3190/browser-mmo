@@ -406,6 +406,7 @@ export const marketplaceListings = pgTable(
   'marketplace_listings',
   {
     id: uuid('id').primaryKey(),
+    recipientCharacterId: uuid('recipient_character_id').references(() => characters.id),
     sellerAccountId: uuid('seller_account_id')
       .notNull()
       .references(() => accounts.id),
@@ -433,6 +434,7 @@ export const marketplaceListings = pgTable(
       .where(sql`${t.status} = 'active'`),
     index('marketplace_listings_browse_idx').on(t.status, t.templateId, t.price),
     index('marketplace_listings_expiry_idx').on(t.status, t.expiresAt),
+    index('marketplace_recipient_idx').on(t.recipientCharacterId, t.status),
     index('marketplace_listings_seller_idx').on(t.sellerAccountId, t.status),
   ],
 );
@@ -658,14 +660,16 @@ export const craftJobs = pgTable(
       .notNull()
       .references(() => characters.id),
     offerId: text('offer_id').notNull(),
+    queueSlot: integer('queue_slot').notNull().default(0),
     readyAt: timestamp('ready_at', { withTimezone: true }).notNull(),
     completedAt: timestamp('completed_at', { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
     index('craft_jobs_character_recent_idx').on(t.characterId, t.createdAt),
-    uniqueIndex('craft_jobs_one_active_uq')
-      .on(t.characterId)
+    check('craft_queue_slot_ck', sql`${t.queueSlot} between 0 and 2`),
+    uniqueIndex('craft_jobs_active_slot_uq')
+      .on(t.characterId, t.queueSlot)
       .where(sql`${t.completedAt} is null`),
   ],
 );
@@ -732,5 +736,113 @@ export const dungeonMembers = pgTable(
   (t) => [
     primaryKey({ columns: [t.instanceId, t.characterId] }),
     index('dungeon_members_character_idx').on(t.characterId),
+  ],
+);
+
+// Social contacts use the two characters that introduced the accounts. The
+// account pair is unique regardless of who sent the first invitation.
+export const friendships = pgTable(
+  'friendships',
+  {
+    id: uuid('id').primaryKey(),
+    source: uuid('source')
+      .notNull()
+      .references(() => accounts.id),
+    target: uuid('target')
+      .notNull()
+      .references(() => accounts.id),
+    sourceHero: uuid('source_hero')
+      .notNull()
+      .references(() => characters.id),
+    targetHero: uuid('target_hero')
+      .notNull()
+      .references(() => characters.id),
+    accepted: boolean('accepted').notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('friendship_pair_uq').on(
+      sql`least(${t.source}, ${t.target})`,
+      sql`greatest(${t.source}, ${t.target})`,
+    ),
+    index('friendship_source_idx').on(t.source),
+    index('friendship_target_idx').on(t.target),
+    check('friendship_distinct_ck', sql`${t.source} <> ${t.target}`),
+  ],
+);
+
+export const guilds = pgTable(
+  'guilds',
+  {
+    id: uuid('id').primaryKey(),
+    name: text('name').notNull(),
+    leader: uuid('leader')
+      .notNull()
+      .references(() => characters.id),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('guild_name_uq').on(sql`lower(${t.name})`)],
+);
+
+export const guildMembers = pgTable(
+  'guild_members',
+  {
+    guildId: uuid('guild_id')
+      .notNull()
+      .references(() => guilds.id, { onDelete: 'cascade' }),
+    characterId: uuid('character_id')
+      .notNull()
+      .references(() => characters.id),
+    joinedAt: timestamp('joined_at', { withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.guildId, t.characterId] }),
+    index('guild_hero_idx').on(t.characterId),
+    uniqueIndex('one_active_guild_uq')
+      .on(t.characterId)
+      .where(sql`${t.joinedAt} is not null`),
+  ],
+);
+
+// Membership-scoped history vanishes with the friendship or disbanded guild.
+export const socialMessages = pgTable(
+  'social_messages',
+  {
+    id: uuid('id').primaryKey(),
+    author: uuid('author')
+      .notNull()
+      .references(() => characters.id),
+    friendshipId: uuid('friendship_id').references(() => friendships.id, { onDelete: 'cascade' }),
+    guildId: uuid('guild_id').references(() => guilds.id, { onDelete: 'cascade' }),
+    body: text('body').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check('message_channel_ck', sql`num_nonnulls(${t.friendshipId},${t.guildId}) = 1`),
+    check('message_size_ck', sql`length(${t.body}) between 1 and 500`),
+    index('guild_messages_idx').on(t.guildId, t.createdAt, t.id),
+    index('friend_messages_idx').on(t.friendshipId, t.createdAt, t.id),
+  ],
+);
+
+// Directed account-level block. Keep only the known character for display and
+// never disclose account identifiers or the user's other characters.
+export const socialBlocks = pgTable(
+  'social_blocks',
+  {
+    owner: uuid('owner')
+      .notNull()
+      .references(() => accounts.id),
+    target: uuid('target')
+      .notNull()
+      .references(() => accounts.id),
+    hero: uuid('hero')
+      .notNull()
+      .references(() => characters.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.owner, t.target] }),
+    check('social_blocks_distinct_ck', sql`${t.owner} <> ${t.target}`),
   ],
 );

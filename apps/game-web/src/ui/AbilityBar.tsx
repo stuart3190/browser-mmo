@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { useTap } from './tap';
-import { classAbilities } from '@mmo/game-data';
+import { classAbilities, RESOURCE_RECOVERY_MS } from '@mmo/game-data';
 import { useGame } from './context';
 
 /**
@@ -13,7 +13,10 @@ import { useGame } from './context';
 export function AbilityBar({ touch = false }: { touch?: boolean }) {
   const { state, gameData, combat } = useGame();
   const [now, setNow] = useState(Date.now());
-  const busy = state.abilities.some((a) => a.readyAtLocal > now) || state.globalReadyAtLocal > now;
+  const busy =
+    state.abilities.some((a) => a.readyAtLocal > now) ||
+    state.globalReadyAtLocal > now ||
+    (state.resource?.fullAtLocal ?? 0) > now;
   useEffect(() => {
     if (!busy) return;
     const t = setInterval(() => setNow(Date.now()), 100);
@@ -34,12 +37,21 @@ export function AbilityBar({ touch = false }: { touch?: boolean }) {
         if (touch && a.autoAttack) return null;
         const s = state.abilities.find((x) => x.abilityId === a.id);
         const unlocked = s?.unlocked ?? false;
+        const pool = state.resource;
+        const fundedAt = pool
+          ? pool.fullAtLocal - (pool.maximum - a.resourceCost) * RESOURCE_RECOVERY_MS
+          : 0;
         const remaining = a.autoAttack
           ? 0
-          : Math.max(0, (s?.readyAtLocal ?? 0) - now, state.globalReadyAtLocal - now);
+          : Math.max(
+              0,
+              (s?.readyAtLocal ?? 0) - now,
+              state.globalReadyAtLocal - now,
+              fundedAt - now,
+            );
         const onCooldown = unlocked && remaining > 0;
         const active = a.autoAttack && state.target.attacking;
-        const label = `${a.name}${unlocked ? '' : ` (level ${a.unlockLevel})`} — ${a.description}`;
+        const label = `${a.name}${unlocked ? '' : ` (level ${a.unlockLevel})`} — ${a.description}${a.resourceCost ? ` Costs ${a.resourceCost} ${gameData.characterClass(state.character.classId).resource}.` : ''}`;
         return (
           <AbilityButton
             key={a.id}
@@ -63,6 +75,9 @@ export function AbilityBar({ touch = false }: { touch?: boolean }) {
               {a.icon.glyph}
             </span>
             {!touch && <kbd>{i + 1}</kbd>}
+            {unlocked && a.resourceCost > 0 && !onCooldown && (
+              <span className="ability-cost">{a.resourceCost}</span>
+            )}
             <span className="ability-name">{a.name}</span>
             {!unlocked && <span className="lock">Lv {a.unlockLevel}</span>}
             {onCooldown && (

@@ -63,7 +63,9 @@ export async function professionState(ctx: DomainContext, characterId: string) {
     .select()
     .from(schema.craftJobs)
     .where(eq(schema.craftJobs.characterId, characterId))
-    .orderBy(sql`${schema.craftJobs.createdAt} desc`)
+    .orderBy(
+      sql`${schema.craftJobs.completedAt} is not null, case when ${schema.craftJobs.completedAt} is null then ${schema.craftJobs.readyAt} end asc, ${schema.craftJobs.createdAt} desc`,
+    )
     .limit(10);
   return {
     professions: professions.map((p) => ({
@@ -78,7 +80,7 @@ export async function professionState(ctx: DomainContext, characterId: string) {
     })),
   };
 }
-/** One active job. Receipt/costs/job all share the existing exchange transaction. */
+/** Up to three sequential paid jobs under the caller’s character lock. Receipt/costs/job all share the existing exchange transaction. */
 export async function startCraftInTx(
   tx: Tx,
   characterId: string,
@@ -86,21 +88,27 @@ export async function startCraftInTx(
   id: string,
   ctx: DomainContext,
 ) {
-  const [active] = await tx
+  const active = await tx
     .select()
     .from(schema.craftJobs)
     .where(
       and(eq(schema.craftJobs.characterId, characterId), isNull(schema.craftJobs.completedAt)),
     );
-  if (active) throw new DomainError(ErrorCode.CONFLICT, 'Finish your current craft first');
+  const queueSlot = [0, 1, 2].find((slot) => !active.some((j) => j.queueSlot === slot));
+  if (queueSlot === undefined)
+    throw new DomainError(ErrorCode.CONFLICT, 'Collect a finished craft before queuing more');
   const offer = ctx.gameData.raw.serviceOffers!.find((o) => o.id === offerId)!;
   const now = await tx.execute(sql`select clock_timestamp() as now`);
   await tx.insert(schema.craftJobs).values({
     id,
     characterId,
     offerId,
+    queueSlot,
     readyAt: new Date(
-      new Date((now.rows[0] as { now: Date }).now).getTime() + craftDuration(offer),
+      Math.max(
+        new Date((now.rows[0] as { now: Date }).now).getTime(),
+        ...active.map((j) => j.readyAt.getTime()),
+      ) + craftDuration(offer),
     ),
   });
 }

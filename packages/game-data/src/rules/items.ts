@@ -77,10 +77,12 @@ export function rollItemProperties(
 
 /** Total stats an instance contributes when equipped. */
 export function itemTotalStats(item: {
+  durability?: { current: number } | null;
   stats: StatBlock;
   modifiers: ItemModifier[];
   enchantments: { stats: StatBlock }[];
 }): StatBlock {
+  if (item.durability?.current === 0) return {};
   const modStats: StatBlock = {};
   for (const m of item.modifiers) modStats[m.stat] = (modStats[m.stat] ?? 0) + m.value;
   return addStats(item.stats, modStats, ...item.enchantments.map((e) => e.stats));

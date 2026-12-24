@@ -145,6 +145,8 @@ export const QuestDefinitionSchema = z.object({
   minLevel: z.number().int().min(1),
   /** Quests that must be completed first. */
   prerequisites: z.array(ContentIdSchema).default([]),
+  /** Keep future chapters out of the transmitted log until they unlock. */
+  hideUntilAvailable: z.boolean().optional(),
   /** Repeatable contracts require an explicit cooldown and fresh acceptance. */
   repeatable: z.boolean().default(false),
   repeatCooldownMs: z.number().int().min(60000).max(604800000).optional(),

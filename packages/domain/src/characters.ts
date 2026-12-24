@@ -1,7 +1,7 @@
 import { and, asc, count, eq, isNull } from 'drizzle-orm';
 import { schema } from '@mmo/db';
 import type { DbOrTx } from '@mmo/db';
-import { PRIMARY_CURRENCY_ID } from '@mmo/game-data';
+import { PRIMARY_CURRENCY_ID, pathBonus } from '@mmo/game-data';
 import type { PlayerCharacter, Vec3 } from '@mmo/schemas';
 import { CharacterNameSchema } from '@mmo/schemas';
 import { DomainError, ErrorCode, uuidv7 } from '@mmo/shared';
@@ -83,6 +83,56 @@ export async function listCharacters(db: DbOrTx, accountId: string): Promise<Pla
     .where(and(eq(schema.characters.accountId, accountId), isNull(schema.characters.deletedAt)))
     .orderBy(asc(schema.characters.createdAt));
   return rows.map(characterFromRow);
+}
+
+/** One replaceable path per character. Compare the caller's last known choice under the row
+ * lock to reject stale updates, and recheck combat after any wait for the character lock. */
+export async function selectSpecialisation(
+  ctx: DomainContext,
+  input: {
+    accountId: string;
+    characterId: string;
+    specialisationId: string;
+    expectedId: string | null;
+  },
+  requirePeace: () => void,
+): Promise<void> {
+  await inTransaction(ctx, async (tx) => {
+    const [row] = await tx
+      .select()
+      .from(schema.characters)
+      .where(
+        and(
+          eq(schema.characters.id, input.characterId),
+          eq(schema.characters.accountId, input.accountId),
+          isNull(schema.characters.deletedAt),
+        ),
+      )
+      .for('update');
+    if (!row) throw new DomainError(ErrorCode.NOT_FOUND, 'Character not found');
+    const path = ctx.gameData.specialisations.get(input.specialisationId);
+    const cls = ctx.gameData.characterClass(row.classId);
+    if (!path || path.classId !== cls.id || !cls.specialisationIds.includes(path.id))
+      throw new DomainError(ErrorCode.CLASS_RESTRICTED, 'This path belongs to a different class');
+    if (row.level < path.unlockLevel)
+      throw new DomainError(
+        ErrorCode.LEVEL_TOO_LOW,
+        `This path opens at level ${path.unlockLevel}`,
+      );
+    if (!pathBonus(cls, row.level, path))
+      throw new DomainError(ErrorCode.VALIDATION_FAILED, 'This path is unavailable');
+    if (row.specialisationId !== input.expectedId)
+      throw new DomainError(
+        ErrorCode.CONFLICT,
+        'Your specialisation changed. Check the character sheet and try again.',
+      );
+    requirePeace();
+    if (row.specialisationId === path.id) return;
+    await tx
+      .update(schema.characters)
+      .set({ specialisationId: path.id, updatedAt: ctx.now() })
+      .where(eq(schema.characters.id, row.id));
+  });
 }
 
 /** Persists the server-validated position (called by the realtime service, never from client input directly). */

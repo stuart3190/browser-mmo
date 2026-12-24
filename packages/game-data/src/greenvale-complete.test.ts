@@ -26,7 +26,11 @@ it('connects a complete Marches closure to deployed progression, existing geogra
     previous = q.id;
   }
   expect(gd.raw.dungeonEntries![0]!.mode).toBe('private_instance');
-  expect(gd.raw.serviceOffers!.filter((s) => s.kind === 'craft')).toHaveLength(4);
+  expect(
+    gd.raw.serviceOffers!.filter(
+      (s) => s.kind === 'craft' && s.npcId === 'npc.world.greenvale_marches.profession',
+    ),
+  ).toHaveLength(4);
   expect(new Set(gd.raw.worldCatalog!.resourceNodes.map((n) => n.resourceId)).size).toBe(3);
 });
 it.each([

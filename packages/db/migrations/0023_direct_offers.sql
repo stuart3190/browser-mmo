@@ -1,0 +1,3 @@
+ALTER TABLE "marketplace_listings" ADD COLUMN "recipient_character_id" uuid;--> statement-breakpoint
+ALTER TABLE "marketplace_listings" ADD CONSTRAINT "marketplace_listings_recipient_character_id_characters_id_fk" FOREIGN KEY ("recipient_character_id") REFERENCES "public"."characters"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "marketplace_recipient_idx" ON "marketplace_listings" USING btree ("recipient_character_id","status");

@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt, lte } from 'drizzle-orm';
+import { and, asc, count, eq, gt, lte, sql, isNull, inArray } from 'drizzle-orm';
 import { schema } from '@mmo/db';
 import type { DbOrTx, Tx } from '@mmo/db';
 import { defaultContainerKindFor, isCurrentlyTradeable, listingFee, saleFee } from '@mmo/game-data';
@@ -24,6 +24,7 @@ type ListingRow = typeof schema.marketplaceListings.$inferSelect;
 function listingFromRow(r: ListingRow): MarketplaceListing {
   return {
     id: r.id,
+    ...(r.recipientCharacterId ? { recipientCharacterId: r.recipientCharacterId } : {}),
     sellerAccountId: r.sellerAccountId,
     sellerCharacterId: r.sellerCharacterId,
     itemInstanceId: r.itemInstanceId,
@@ -103,6 +104,8 @@ export async function createListing(
     itemInstanceId: string;
     price: number;
     durationHours: number;
+    recipientName?: string;
+    expectedVersion?: number;
   },
 ): Promise<MarketplaceListing> {
   const rules = ctx.gameData.raw.marketplaceRules;
@@ -119,7 +122,34 @@ export async function createListing(
 
   return inTransaction(ctx, async (tx) => {
     await requireOwnedCharacter(tx, accountId, characterId);
+    // Serialize the active-listing limit across characters on the same account.
+    await tx
+      .select({ id: schema.accounts.id })
+      .from(schema.accounts)
+      .where(eq(schema.accounts.id, accountId))
+      .for('no key update');
+    let recipientCharacterId: string | null = null;
+    if (input.recipientName !== undefined) {
+      const c = schema.characters;
+      const [recipient] = await tx
+        .select({ id: c.id, owner: c.accountId })
+        .from(c)
+        .where(
+          and(isNull(c.deletedAt), sql`lower(${c.name})=lower(${input.recipientName.trim()})`),
+        );
+      if (!recipient || recipient.owner === accountId)
+        throw new DomainError(
+          ErrorCode.VALIDATION_FAILED,
+          'Choose an existing character from another account',
+        );
+      recipientCharacterId = recipient.id;
+    }
     const item = await lockItem(tx, input.itemInstanceId);
+    if (input.expectedVersion !== undefined && item.version !== input.expectedVersion)
+      throw new DomainError(
+        ErrorCode.CONFLICT,
+        'Item changed. Check the quantity and condition again.',
+      );
     if (item.ownerAccountId !== accountId)
       throw new DomainError(ErrorCode.ITEM_NOT_OWNED, 'You do not own this item');
     if (item.locationKind !== 'container') {
@@ -170,6 +200,7 @@ export async function createListing(
       .values({
         id: listingId,
         sellerAccountId: accountId,
+        recipientCharacterId,
         sellerCharacterId: characterId,
         itemInstanceId: item.id,
         templateId: item.templateId,
@@ -263,6 +294,8 @@ export async function buyListing(
     if (listing.status !== 'active' || listing.expiresAt <= now) {
       throw new DomainError(ErrorCode.LISTING_NOT_ACTIVE, 'Listing is no longer available');
     }
+    if (listing.recipientCharacterId && listing.recipientCharacterId !== characterId)
+      throw new DomainError(ErrorCode.FORBIDDEN, 'This private offer is for someone else');
     if (listing.sellerAccountId === accountId)
       throw new DomainError(ErrorCode.CANNOT_BUY_OWN_LISTING, 'You cannot buy your own listing');
     if (listing.price !== input.expectedPrice) {
@@ -315,6 +348,9 @@ export async function buyListing(
       ...locationColumns(to),
       ownerAccountId: accountId,
       ownerCharacterId: characterId,
+      isLocked: false,
+      isFavourite: false,
+      isJunk: false,
     });
 
     const [updatedListing] = await tx
@@ -441,20 +477,60 @@ export async function expireListings(ctx: DomainContext, limit = 100): Promise<n
 export async function browseListings(
   db: DbOrTx,
   now: Date,
-  filter: { templateId?: string; sellerAccountId?: string; limit?: number },
+  filter: {
+    templateId?: string;
+    sellerAccountId?: string;
+    limit?: number;
+    offset?: number;
+    inbox?: { accountId: string; characterId: string };
+    outboxAccountId?: string;
+  },
 ): Promise<MarketplaceListing[]> {
   const conds = [
     eq(schema.marketplaceListings.status, 'active'),
     gt(schema.marketplaceListings.expiresAt, now),
   ];
+  const l = schema.marketplaceListings;
+  if (filter.inbox) {
+    await requireOwnedCharacter(db, filter.inbox.accountId, filter.inbox.characterId);
+    conds.push(eq(l.recipientCharacterId, filter.inbox.characterId));
+  } else if (filter.outboxAccountId) conds.push(eq(l.sellerAccountId, filter.outboxAccountId));
+  else conds.push(isNull(l.recipientCharacterId));
   if (filter.templateId) conds.push(eq(schema.marketplaceListings.templateId, filter.templateId));
   if (filter.sellerAccountId)
     conds.push(eq(schema.marketplaceListings.sellerAccountId, filter.sellerAccountId));
+  const i = schema.itemInstances;
   const rows = await db
-    .select()
-    .from(schema.marketplaceListings)
+    .select({ listing: l, cur: i.durabilityCurrent, max: i.durabilityMax })
+    .from(l)
+    .innerJoin(i, eq(i.id, l.itemInstanceId))
     .where(and(...conds))
-    .orderBy(asc(schema.marketplaceListings.price))
-    .limit(Math.min(filter.limit ?? 50, 200));
-  return rows.map(listingFromRow);
+    .orderBy(asc(l.price), asc(l.id))
+    .limit(Math.min(filter.limit ?? 50, 200))
+    .offset(filter.offset ?? 0);
+  if (!rows.length) return [];
+  const ids = [
+    ...new Set(
+      rows.flatMap(({ listing: r }) => [
+        r.sellerCharacterId,
+        r.recipientCharacterId ?? r.sellerCharacterId,
+      ]),
+    ),
+  ];
+  const names = new Map(
+    (
+      await db
+        .select({ id: schema.characters.id, name: schema.characters.name })
+        .from(schema.characters)
+        .where(inArray(schema.characters.id, ids))
+    ).map((c) => [c.id, c.name]),
+  );
+  return rows.map(({ listing: r, cur, max }) => ({
+    ...listingFromRow(r),
+    sellerName: names.get(r.sellerCharacterId) ?? 'Unknown',
+    ...(r.recipientCharacterId
+      ? { recipientName: names.get(r.recipientCharacterId) ?? 'Unknown' }
+      : {}),
+    ...(cur !== null && max !== null ? { condition: { current: cur, max } } : {}),
+  }));
 }

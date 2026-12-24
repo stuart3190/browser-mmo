@@ -25,7 +25,7 @@ export function FirstSteps() {
     ? `Speak to ${giver ?? 'the quest giver'} about “${offered.name}”. Follow the quest compass to the next chapter.`
     : story.length
       ? 'Meet Greenvale’s inhabitants and build experience through nearby hunts and side work to continue the ward investigation.'
-      : 'Greenvale’s current ward story is complete. Explore the Marches, help its inhabitants, visit the workshop or take a daily roadwatch contract.';
+      : 'The lost fleet is home. Check Offers in your quest log for local jobs and daily bounties across the five lands.';
   return (
     <aside
       className="first-steps panel"

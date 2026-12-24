@@ -1,9 +1,13 @@
 import type {
+  MarketplaceListing,
+  CreateListingRequest,
   CharacterItems,
   CharacterStats,
   Item,
   MoveItemRequest,
   PlayerCharacter,
+  SocialCommand,
+  SocialView,
   SessionResponse,
 } from '@mmo/schemas';
 import { config } from './config';
@@ -37,6 +41,37 @@ export class ApiClient {
     return json;
   }
 
+  flags(itemInstanceId: string, flags: Partial<Item['instance']['flags']>) {
+    return this.request<{ item: Item }>('POST', '/v1/items/flags', { itemInstanceId, ...flags });
+  }
+  listings(scope: 'public' | 'inbox' | 'mine', characterId: string, page: number) {
+    return this.request<{ listings: MarketplaceListing[] }>(
+      'GET',
+      '/v1/marketplace/listings?' +
+        new URLSearchParams({ scope, characterId, offset: String(page * 10), limit: '11' }),
+    );
+  }
+  listOffer(input: CreateListingRequest) {
+    return this.request<{ listing: MarketplaceListing }>('POST', '/v1/marketplace/listings', input);
+  }
+  cancelOffer(id: string) {
+    return this.request('POST', '/v1/marketplace/listings/' + id + '/cancel');
+  }
+  buyOffer(offer: MarketplaceListing, characterId: string) {
+    return this.request('POST', '/v1/marketplace/listings/' + offer.id + '/buy', {
+      characterId,
+      expectedPrice: offer.price,
+    });
+  }
+  socialView(characterId: string, thread?: string) {
+    return this.request<SocialView>(
+      'GET',
+      `/v1/characters/${characterId}/social${thread ? '?thread=' + encodeURIComponent(thread) : ''}`,
+    );
+  }
+  socialCommand(characterId: string, command: SocialCommand) {
+    return this.request<void>('POST', `/v1/characters/${characterId}/social`, command);
+  }
   providers() {
     return this.request<{ providers: string[] }>('GET', '/v1/auth/providers');
   }

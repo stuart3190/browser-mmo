@@ -18,7 +18,9 @@ import worldPack from './content/packs/world-greybox.json';
 export { travelAt, worldDestination } from './world-catalog';
 export { compileContentCatalog } from './content-loader';
 export type { ContentManifest, ContentReference } from './content-loader';
-export const contentPacks = [stillwaterPack, worldPack, completePack];
+import { makeBellRoads } from './bell-roads';
+const bell = makeBellRoads(worldPack);
+export const contentPacks = [stillwaterPack, bell.atlas, completePack, bell.pack];
 
 export { GameData, RawGameDataSchema } from './registry';
 export type { RawGameData, ParsedGameData } from './registry';
@@ -65,7 +67,16 @@ export const legacyContentManifest: ContentManifest = {
 
 export const contentManifest: ContentManifest = {
   ...legacyContentManifest,
-  quests: [...quests, ...completePack.quests.map((q) => ({ contentRef: q.id }))],
+  itemTemplates: [...itemTemplates, ...bell.items],
+  quests: [
+    ...quests,
+    ...[...completePack.quests, ...bell.pack.quests].map((q) => ({ contentRef: q.id })),
+  ],
+  enemies: [...enemies, ...bell.pack.encounters.map((e) => ({ contentRef: e.enemy.id }))],
+  lootTables: [
+    ...lootTables,
+    ...bell.pack.rewards.filter((r) => r.kind === 'loot').map((r) => ({ contentRef: r.id })),
+  ],
 };
 
 const compiledGameData = compileContentCatalog(contentManifest, contentPacks);

@@ -1,7 +1,10 @@
 import type { CollisionWorld, GameData, Rng, WeaponProfile } from '@mmo/game-data';
 import {
+  travelPace,
   ENEMY_COLLISION_RADIUS,
   PLAYER_COLLISION_RADIUS,
+  RESOURCE_RECOVERY_MS,
+  resourcePoints,
   abilityAvailability,
   applyDamage,
   classAbilities,
@@ -25,6 +28,7 @@ import {
 } from '@mmo/game-data';
 import type { ServerMessage } from '@mmo/networking';
 import type {
+  AbilityDefinition,
   CombatRules,
   EnemyDefinition,
   SpawnGroup,
@@ -37,6 +41,9 @@ import type {
 import { DomainError, ErrorCode, uuidv7 } from '@mmo/shared';
 import { Parties } from './parties';
 import { NavGrid } from './navigation';
+
+// Reserved recovery deadline persisted alongside ability cooldowns. Never a player-supplied value.
+const RESOURCE_KEY = '@pool';
 
 type XZ = { x: number; z: number };
 
@@ -252,6 +259,7 @@ export class ZoneSimulation {
   private readonly npcSpawns = new Map<string, SpawnPoint>();
   private readonly interactTolerance: number;
   private readonly rng: Rng;
+  private readonly overland: boolean;
   private readonly rules: CombatRules;
   private readonly enemies = new Map<string, EnemyState>(); // by entityId
   private readonly kills: KillEvent[] = [];
@@ -267,6 +275,7 @@ export class ZoneSimulation {
     opts: ZoneSimulationOptions = {},
   ) {
     this.zone = gameData.zone(zoneId);
+    this.overland = gameData.raw.worldCatalog?.regions.some((r) => r.zoneId === zoneId) ?? false;
     this.runtimeId = opts.runtimeId ?? zoneId;
     this.parties = new Parties((id) => this.players.get(id), zoneId);
     this.interestRadius = opts.interestRadiusChunks ?? 2;
@@ -454,7 +463,7 @@ export class ZoneSimulation {
       name: info.name,
       position: pos,
       rotationY,
-      refId: null,
+      refId: info.combat.classId ?? 'class.warrior',
       characterId: info.characterId,
       level: info.combat.level,
       health: Math.min(info.combat.health, info.combat.maxHealth),
@@ -709,7 +718,12 @@ export class ZoneSimulation {
     }
     // A single bounded credit absorbs packet jitter. Sending more packets cannot mint distance.
     const elapsedS = Math.max(0, (nowMs - p.lastMoveAtMs) / 1000);
-    p.movementCredit = Math.min(p.maxSpeed * 0.5 + 0.75, p.movementCredit + elapsedS * p.maxSpeed);
+    const pace = travelPace(
+      p.maxSpeed,
+      this.overland,
+      p.lastCombatAtMs > 0 && nowMs - p.lastCombatAtMs < this.rules.combatTimeoutMs,
+    );
+    p.movementCredit = Math.min(pace * 0.5 + 0.75, p.movementCredit + elapsedS * pace);
     p.lastMoveAtMs = Math.max(p.lastMoveAtMs, nowMs);
     const allowed = p.movementCredit + 1e-8;
     const dist = distance2D(p.position, position);
@@ -855,10 +869,12 @@ export class ZoneSimulation {
     this.sendCombatState(p, 'target_set');
   }
 
-  /**
-   * Start auto-attacking the current target. Rejected unless the attacker is alive and the target
-   * is a living hostile enemy within melee range. Idempotent: it never resets the swing timer.
-   */
+  private basicAttack(p: PlayerState) {
+    const first = this.gameData.characterClass(p.classId).baseAbilityIds[0];
+    return first ? this.gameData.abilities.get(first) : undefined;
+  }
+
+  /** Checks the class-specific swing range both here and at every swing. Never resets the timer. */
   startAttack(characterId: string): void {
     const p = this.requirePlayer(characterId);
     if (p.dead) throw new DomainError(ErrorCode.YOU_ARE_DEAD, 'You are dead');
@@ -871,7 +887,7 @@ export class ZoneSimulation {
     if (
       !isInRange(
         distance2D(p.position, e.position),
-        this.rules.playerMeleeRange,
+        this.basicAttack(p)?.rangeMeters ?? this.rules.playerMeleeRange,
         this.rules.rangeTolerance,
       )
     ) {
@@ -927,6 +943,7 @@ export class ZoneSimulation {
     const p = this.players.get(characterId);
     if (!p) return;
     const gained = Math.max(0, profile.maxHealth - p.maxHealth);
+    const previousPool = this.resourceMaximum(p);
     const unlocked = newlyUnlockedAbilities(this.gameData, p.classId, p.level, profile.level);
     p.level = profile.level;
     p.stats = profile.stats;
@@ -942,7 +959,7 @@ export class ZoneSimulation {
     entity.level = profile.level;
     this.syncEntityHealth(p.entityId, Math.round(p.health), p.maxHealth, p.dead);
     this.sendVitals(p, nowMs);
-    if (unlocked.length > 0)
+    if (unlocked.length > 0 || previousPool !== this.resourceMaximum(p))
       this.sendAbilityState(
         p,
         nowMs,
@@ -950,17 +967,96 @@ export class ZoneSimulation {
       );
   }
 
+  private resourceMaximum(p: PlayerState): number {
+    const cls = this.gameData.characterClass(p.classId);
+    return cls.resource === 'mana'
+      ? Math.max(1, Math.round(p.stats.max_mana ?? cls.baseStats.max_mana ?? 100))
+      : 100;
+  }
+
+  private payAbility(p: PlayerState, ability: AbilityDefinition, nowMs: number): void {
+    const fullAt = p.cooldowns.get(RESOURCE_KEY) ?? 0;
+    if (resourcePoints(this.resourceMaximum(p), fullAt, nowMs) < ability.resourceCost) {
+      throw new DomainError(
+        ErrorCode.INSUFFICIENT_RESOURCE,
+        `Need ${ability.resourceCost} ${this.gameData.characterClass(p.classId).resource} for ${ability.name}`,
+      );
+    }
+    const cd = startCooldown(this.rules, ability, nowMs);
+    p.cooldowns.set(ability.id, cd.readyAtMs);
+    p.globalReadyAtMs = cd.globalReadyAtMs;
+    p.cooldowns.set(
+      RESOURCE_KEY,
+      Math.max(nowMs, fullAt) + ability.resourceCost * RESOURCE_RECOVERY_MS,
+    );
+    p.lastCombatAtMs = nowMs;
+  }
+
+  private heal(p: PlayerState, ability: AbilityDefinition, nowMs: number) {
+    const selected = p.targetId ? this.entities.get(p.targetId) : undefined;
+    const target =
+      selected?.kind === 'player' && selected.characterId
+        ? this.players.get(selected.characterId)
+        : p;
+    if (
+      (p.targetId && !selected) ||
+      !target ||
+      (target !== p &&
+        (!p.known.has(target.entityId) ||
+          !this.parties
+            .view(p.characterId)
+            .members.some((member) => member.characterId === target.characterId && member.online)))
+    )
+      throw new DomainError(
+        ErrorCode.INVALID_TARGET,
+        'Select a member of your party or clear your target to heal yourself',
+      );
+    if (target.dead) throw new DomainError(ErrorCode.TARGET_DEAD, 'Mend cannot revive the fallen');
+    if (
+      !isInRange(
+        distance2D(p.position, target.position),
+        ability.rangeMeters,
+        this.rules.rangeTolerance,
+      )
+    )
+      throw new DomainError(ErrorCode.OUT_OF_RANGE, 'Ally out of range');
+    if (target !== p && !this.hasLineOfSight(p.position, target.position))
+      throw new DomainError(ErrorCode.NO_LINE_OF_SIGHT, 'Ally out of sight');
+    const effect = ability.healing!;
+    const stats: Record<string, number | undefined> = p.stats;
+    const total = Object.entries(effect.scaling).reduce(
+      (sum, [key, weight]) => sum + (stats[key] ?? 0) * weight,
+      effect.base,
+    );
+    const amount = Math.min(
+      target.maxHealth - Math.round(target.health),
+      Math.max(1, Math.round(total)),
+    );
+    if (amount <= 0) throw new DomainError(ErrorCode.INVALID_TARGET, 'Already at full health');
+    this.payAbility(p, ability, nowMs);
+    target.health = Math.round(target.health) + amount;
+    this.syncEntityHealth(target.entityId, target.health, target.maxHealth, false, {
+      sourceId: p.entityId,
+      amount,
+      abilityId: ability.id,
+    });
+    this.sendVitals(target, nowMs);
+    this.sendAbilityState(p, nowMs);
+    this.syncParties();
+    return { outcome: 'healed' as const, damage: 0, healing: amount };
+  }
+
   /**
    * Uses an ability on the player's current (server-side) target. Everything is validated here:
    * class ownership, level unlock, alive, cooldown and global cooldown on the SERVER clock,
-   * hostile living target, range (+ tolerance) and line of sight. The outcome is rolled here.
+   * living target, party membership for support, range, sight and resource cost.
    * Auto-attack abilities toggle the swing loop. Throws a DomainError on rejection.
    */
   useAbility(
     characterId: string,
     abilityId: string,
     nowMs: number,
-  ): { outcome: 'hit' | 'crit' | 'miss' | 'toggled'; damage: number } {
+  ): { outcome: 'hit' | 'crit' | 'miss' | 'toggled' | 'healed'; damage: number; healing?: number } {
     const p = this.requirePlayer(characterId);
     const ok = abilityAvailability(this.gameData, abilityId, p.classId, p.level);
     if (!ok.ok) {
@@ -988,6 +1084,7 @@ export class ZoneSimulation {
       throw new DomainError(ErrorCode.ON_COOLDOWN, `${ability.name} is not ready`, {
         remainingMs: remaining,
       });
+    if (ability.healing) return this.heal(p, ability, nowMs);
     if (!p.targetId) throw new DomainError(ErrorCode.NO_TARGET, 'You have no target');
     const enemy = this.enemies.get(p.targetId);
     const entity = enemy && this.entities.get(enemy.entityId);
@@ -1006,10 +1103,7 @@ export class ZoneSimulation {
     if (!this.hasLineOfSight(p.position, entity.position))
       throw new DomainError(ErrorCode.NO_LINE_OF_SIGHT, 'Target not in line of sight');
 
-    const cd = startCooldown(this.rules, ability, nowMs);
-    p.cooldowns.set(abilityId, cd.readyAtMs);
-    p.globalReadyAtMs = cd.globalReadyAtMs;
-    p.lastCombatAtMs = nowMs;
+    this.payAbility(p, ability, nowMs);
     const result = resolveAbility(
       this.rules,
       ability,
@@ -1033,6 +1127,7 @@ export class ZoneSimulation {
           readyAt: p.cooldowns.get(a.id) ?? 0,
         })),
         globalReadyAt: p.globalReadyAtMs,
+        resource: { maximum: this.resourceMaximum(p), fullAt: p.cooldowns.get(RESOURCE_KEY) ?? 0 },
         serverTime: nowMs,
         newlyUnlocked,
       },
@@ -1066,13 +1161,20 @@ export class ZoneSimulation {
   // Chat (zone-local channels only for now)
   // -------------------------------------------------------------------------
 
-  chat(characterId: string, channel: 'say' | 'zone', text: string, nowMs: number): void {
+  chat(characterId: string, channel: 'say' | 'zone' | 'party', text: string, nowMs: number): void {
     const p = this.players.get(characterId);
     if (!p) return;
     const msg: OutMessage = {
       t: 'chat.message',
       d: { channel, from: { characterId, name: p.name }, text, sentAt: nowMs },
     };
+    if (channel === 'party') {
+      const cohort = this.parties.cohort(characterId);
+      if (!cohort.partyId)
+        throw new DomainError(ErrorCode.FORBIDDEN, 'Join a party to talk to its members.');
+      for (const id of cohort.members) if (this.players.has(id)) this.push(id, msg);
+      return;
+    }
     for (const other of this.players.values()) {
       if (channel === 'zone' || distance2D(other.position, p.position) <= 40)
         this.push(other.characterId, msg);
@@ -1308,6 +1410,7 @@ export class ZoneSimulation {
     health: number,
     maxHealth: number,
     dead: boolean,
+    heal?: { sourceId: string; amount: number; abilityId: string },
   ): void {
     const e = this.entities.get(entityId);
     if (!e) return;
@@ -1316,7 +1419,10 @@ export class ZoneSimulation {
     e.maxHealth = maxHealth;
     e.dead = dead;
     if (changed)
-      this.toKnowers(entityId, { t: 'entity.health', d: { entityId, health, maxHealth, dead } });
+      this.toKnowers(entityId, {
+        t: 'entity.health',
+        d: { entityId, health, maxHealth, dead, ...(heal ? { heal } : {}) },
+      });
   }
 
   private sendVitals(p: PlayerState, _nowMs: number): void {
@@ -1374,10 +1480,11 @@ export class ZoneSimulation {
         continue;
       }
       if (enemy.mode === 'dying') continue; // death is being made durable; confirmKill stops attackers
+      const basic = this.basicAttack(p);
       const inRange =
         isInRange(
           distance2D(p.position, entity.position),
-          this.rules.playerMeleeRange,
+          basic?.rangeMeters ?? this.rules.playerMeleeRange,
           this.rules.rangeTolerance,
         ) && this.hasLineOfSight(p.position, entity.position);
       if (!inRange) {
@@ -1390,13 +1497,24 @@ export class ZoneSimulation {
       if (!isAttackReady(p.nextAttackAtMs, nowMs)) continue;
       p.nextAttackAtMs = nextSwingAt(p.nextAttackAtMs, nowMs, p.weapon.attackSpeedMs);
       p.lastCombatAtMs = nowMs;
+      const shot = basic?.visual === 'projectile';
+      const stats = shot ? { ...p.stats, strength: p.stats.agility ?? 0 } : p.stats;
       const result = resolveAttack(
         this.rules,
-        { level: p.level, stats: p.stats, weapon: p.weapon },
+        { level: p.level, stats, weapon: p.weapon },
         { level: enemy.def.level, armor: enemy.def.combat.armor },
         this.rng,
       );
-      this.hitEnemy(p, enemy, entity, result.outcome, result.damage, nowMs, null);
+      this.hitEnemy(p, enemy, entity, result.outcome, result.damage, nowMs, shot ? basic.id : null);
+      const deadline = p.cooldowns.get(RESOURCE_KEY) ?? 0;
+      if (
+        result.damage > 0 &&
+        deadline > nowMs &&
+        this.gameData.characterClass(p.classId).resource === 'rage'
+      ) {
+        p.cooldowns.set(RESOURCE_KEY, Math.max(nowMs, deadline - 7 * RESOURCE_RECOVERY_MS));
+        this.sendAbilityState(p, nowMs);
+      }
     }
   }
 

@@ -1,5 +1,5 @@
 /*
- * Placeholder MMO UI. Structure and tokens are meant to be restyled later; layout is responsive:
+ * Broken Odyssey HUD. Structure and tokens are meant to be restyled later; layout is responsive:
  * desktop = floating windows on the right; narrow or touch screens = bottom sheets + big targets.
  */
 :root {
@@ -1686,5 +1686,354 @@ body:has(#ui .window, #ui .dialogue, #ui .details, #ui .has-invitation) .fullscr
     box-sizing: border-box;
     max-height: 62dvh;
     flex-shrink: 0;
+  }
+}
+
+/* The Bell Roads */
+body:has(.login) {
+  background:
+    linear-gradient(90deg, #071513bd, transparent 67%),
+    url('/bell-roads.webp') 54% 48% / cover no-repeat #101e1c;
+}
+body:has(.login) #game {
+  visibility: hidden;
+}
+.login {
+  box-sizing: border-box;
+  width: min(428px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #927953 #142b28;
+  left: clamp(24px, 7.5vw, 180px);
+  transform: translateY(-50%);
+  padding: clamp(24px, 3vw, 42px);
+  border-radius: 3px;
+  background: linear-gradient(145deg, #122927ee, #081817ed 85%);
+  border: 1px solid #d5b97788;
+  box-shadow:
+    0 24px 100px #020e0eed,
+    inset 0 0 0 5px #0e1a19,
+    inset 0 0 0 6px #d5b97726;
+}
+.login .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  letter-spacing: 0.23em;
+  color: #e3bf7c;
+}
+.login .eyebrow span {
+  font-size: 19px;
+}
+.login .eyebrow::after {
+  content: '';
+  background: linear-gradient(to right, #bc9f65a8, transparent);
+  height: 1px;
+  flex: 1;
+}
+.game-title {
+  font:
+    normal clamp(54px, 5.1vw, 78px)/0.92 Georgia,
+    serif;
+  letter-spacing: -0.035em;
+  margin: 22px 0 16px;
+  color: #ffeac0;
+  text-shadow: 0 3px 18px #c3945026;
+}
+.login-intro {
+  color: #cbd2c3;
+  margin: 0 0 24px;
+  line-height: 1.52;
+  font-size: 15px;
+}
+.login label {
+  display: block;
+  color: #e1d7bc;
+  font-size: 13px;
+  letter-spacing: 0.025em;
+}
+.login input,
+.login select,
+.trading-post input,
+.trading-post select {
+  font: inherit;
+  font-size: 16px;
+  color: #f2ecd8;
+  box-sizing: border-box;
+  border: 1px solid #63735f;
+  background: #091615;
+  border-radius: 3px;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  margin: 6px 0 16px;
+}
+.login button,
+.trading-post button:not([role='tab']):not(.secondary) {
+  background: linear-gradient(#f2d699, #cc9f5c);
+  color: #231f13;
+  font-weight: 650;
+  min-height: 44px;
+  border: 1px solid #f7ddae;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 3px #76512426;
+}
+.login button:hover:enabled,
+.trading-post button:hover:enabled {
+  filter: brightness(1.09);
+}
+.login #char-list button {
+  background: #1b3835;
+  color: #f3e5bf;
+  border-color: #938159;
+  margin-bottom: 15px;
+}
+.login .class-hint {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: #c4cebe;
+  line-height: 1.5;
+}
+.login #login-error:empty {
+  display: none;
+}
+.login:has(#login-form[hidden]) .login-intro {
+  display: none;
+}
+.login:has(#login-form[hidden]) .game-title {
+  font-size: 44px;
+}
+:focus-visible {
+  outline: 2px solid #e5c178;
+  outline-offset: 2px;
+}
+.window,
+.dialogue,
+.details,
+.ui-root .panel {
+  background: linear-gradient(135deg, #192e2bec, #0b1919f5);
+  border-color: #b8a07183;
+  box-shadow:
+    0 6px 24px #10151142,
+    inset 0 1px 0 #ffe3a21c;
+}
+.window h2,
+.dialogue h2,
+.window h3 {
+  color: #f2d49b;
+}
+.trading-post label {
+  display: block;
+  font-size: 13px;
+  color: #d7cba8;
+}
+.trading-post {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.trading-post select,
+.trading-post input {
+  margin-bottom: 9px;
+  min-width: 0;
+}
+.slot-mark {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  color: #ffe3a2;
+  text-shadow: 0 1px 3px #000;
+  font-size: 12px;
+}
+.ui-root.touch .action-bar .action.attack {
+  display: none;
+}
+@media (max-width: 680px) {
+  body:has(.login) {
+    background:
+      linear-gradient(0deg, #07161299, transparent 85%),
+      url('/bell-roads.webp') 87% 40% / cover no-repeat #122320;
+  }
+  .login {
+    left: 50%;
+    transform: translateX(-50%);
+    top: auto;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    padding: 26px;
+    max-height: calc(100dvh - 36px);
+  }
+  .game-title {
+    font-size: 52px;
+    margin: 14px 0;
+  }
+  .login-intro {
+    margin-bottom: 14px;
+    font-size: 14px;
+  }
+  .ui-root.touch .action-bar .action {
+    padding: 5px 6px;
+    min-width: 0;
+    min-height: 42px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 570px) {
+  .login {
+    padding: 16px 22px;
+  }
+  .game-title,
+  .login:has(#login-form[hidden]) .game-title {
+    font-size: 32px;
+    margin: 8px 0;
+  }
+  .game-title br {
+    display: none;
+  }
+  .login-intro {
+    display: none;
+  }
+  .login input,
+  .login select {
+    margin: 4px 0 6px;
+    min-height: 38px;
+  }
+}
+@media (max-width: 1160px) {
+  .action-bar {
+    max-width: calc(100% - 12px);
+  }
+  .action-bar .action {
+    min-width: 0;
+    padding: 6px 10px;
+  }
+  .action-bar .action kbd {
+    display: none;
+  }
+}
+@media (max-width: 720px), (pointer: coarse) {
+  .ui-root.touch .action-bar {
+    max-width: none;
+    left: 0;
+    right: 0;
+    transform: none;
+    padding: 0 6px;
+    gap: 3px;
+  }
+  .ui-root.touch .action-bar .action {
+    flex: 1 0 auto;
+    min-height: 44px;
+    padding: 5px 3px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px) {
+  .ui-root.touch .action-bar {
+    gap: 2px;
+    padding: 0 3px;
+  }
+  .ui-root.touch .action-bar .action {
+    font-size: 11px;
+    padding: 4px 2px;
+  }
+}
+.bell-event {
+  margin: 10px 0;
+  padding: 10px;
+  border: 1px solid #aa8d5566;
+  border-radius: 4px;
+  background: #b59b570d;
+}
+.bell-event summary {
+  cursor: pointer;
+  color: #f0cf8c;
+  font-size: 14px;
+}
+@media (pointer: coarse) and (min-height: 541px) {
+  .ui-root.touch .frame {
+    padding: 5px 7px;
+  }
+  .ui-root.touch .frame-title {
+    gap: 3px;
+    line-height: 1.24;
+  }
+  .ui-root.touch .target-frame .frame-title {
+    flex-wrap: nowrap;
+  }
+  .ui-root.touch .frame-title strong {
+    min-width: 0;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ui-root.touch .target-frame .icon-button {
+    flex-shrink: 0;
+  }
+  .ui-root.touch .target-frame .combat-line {
+    max-height: 2.5em;
+    line-height: 1.2;
+    overflow: hidden;
+  }
+  .ui-root.touch .quest-guide {
+    top: 112px;
+  }
+  .ui-root.touch:has(.target-frame) .quest-guide {
+    top: 165px;
+  }
+  .ui-root.touch:has(.attack-warning) .quest-guide,
+  .ui-root.touch:has(.attack-warning) .quest-tracker {
+    display: none;
+  }
+  .ui-root.touch .quest-tracker {
+    top: 166px;
+  }
+  .ui-root.touch:has(.target-frame) .quest-tracker {
+    top: 220px;
+  }
+  .ui-root.touch:has(.target-frame) .first-steps {
+    display: none;
+  }
+  .ui-root.touch .party-summary:not(.has-invitation) {
+    top: 167px;
+  }
+  .ui-root.touch:has(.target-frame) .party-summary:not(.has-invitation) {
+    top: 220px;
+  }
+  .ui-root.touch:has(.quest-tracker) .party-summary:not(.has-invitation) {
+    top: 283px;
+  }
+  .ui-root.touch:has(.target-frame):has(.quest-tracker) .party-summary:not(.has-invitation) {
+    top: 336px;
+  }
+}
+/* Keep feedback out of the quest and attack panels. */
+.ui-root .toasts {
+  pointer-events: none;
+  max-width: calc(100% - 28px);
+}
+@media (pointer: coarse) and (min-height: 541px) {
+  .ui-root.touch .toasts {
+    top: auto;
+    bottom: clamp(225px, 31dvh, 325px);
+    width: max-content;
+    max-width: calc(100% - 48px);
+  }
+  .ui-root.touch .toast {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+  .ui-root.touch .toast:not(.error):nth-last-child(n + 3) {
+    display: none;
+  }
+}
+@media (pointer: coarse) and (max-height: 540px) {
+  .ui-root.touch .toasts {
+    top: auto;
+    bottom: 68px;
+    max-width: 38%;
+  }
+  .ui-root.touch .toast:not(:last-child) {
+    display: none;
   }
 }

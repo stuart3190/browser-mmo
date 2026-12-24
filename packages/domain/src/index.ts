@@ -23,3 +23,7 @@ export * from './services';
 export * from './professions';
 
 export * from './dungeons';
+
+export { repairAtNpc } from './condition';
+
+export * from './social';

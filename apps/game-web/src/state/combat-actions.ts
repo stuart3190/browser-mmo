@@ -32,6 +32,13 @@ export class CombatActions {
     this.net.send('ability.use', { abilityId });
   }
 
+  specialise(specialisationId: string): void {
+    this.net.send('character.specialise', {
+      specialisationId,
+      expectedId: this.state.character.specialisationId,
+    });
+  }
+
   respawn(): void {
     this.net.send('combat.respawn', {});
   }

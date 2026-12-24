@@ -3,6 +3,8 @@ import { useState } from 'react';
 import type { QuestView } from '@mmo/schemas';
 import { formatCurrency } from '@mmo/ui';
 import { useGame } from './context';
+import { questGiverZone, storyQuest } from '../state/quest-navigation';
+import { QuestMap } from './QuestMap';
 import { Tabs, Window } from './Window';
 
 /** "Grey Wolves slain 3 / 5" rows. */
@@ -87,6 +89,22 @@ export function DialoguePanel() {
       )}
       {vendor && (
         <section className="dialogue-quest">
+          {[...state.items.equipped().values()].map(({ instance: i, template }) => {
+            const d = i.durability;
+            if (!d || d.current >= d.max) return null;
+            return (
+              <button
+                data-testid="vendor-repair"
+                key={i.id}
+                disabled={
+                  state.connection !== 'open' || state.vitals?.inCombat || state.vitals?.dead
+                }
+                onClick={() => quests.repair(i.id, i.version)}
+              >
+                Repair {template.name} · {d.max - d.current} copper
+              </button>
+            );
+          })}
           <label>
             Sell a carried item{' '}
             <select
@@ -190,7 +208,7 @@ export function DialoguePanel() {
                 state.connection !== 'open' ||
                 state.vitals?.dead ||
                 state.vitals?.inCombat ||
-                (o.kind === 'craft' && state.systems.jobs.some((j) => !j.completed))
+                (o.kind === 'craft' && state.systems.jobs.filter((j) => !j.completed).length >= 3)
               }
               onClick={() => quests.service(o.id)}
             >
@@ -253,15 +271,70 @@ export function QuestTracker() {
   );
 }
 
+function AbandonQuest({ quest }: { quest: QuestView }) {
+  const { state, gameData, quests } = useGame();
+  const [confirm, setConfirm] = useState(false);
+  const disabled = state.connection !== 'open' || !quest.acceptedAt;
+  if (!confirm)
+    return (
+      <button
+        type="button"
+        className="secondary"
+        disabled={disabled}
+        data-testid="quest-abandon"
+        onClick={() => setConfirm(true)}
+      >
+        Abandon
+      </button>
+    );
+  const giver = quest.giverNpcId && gameData.npcs.get(quest.giverNpcId)?.name;
+  return (
+    <div role="group" aria-label={'Abandon ' + quest.name + '?'}>
+      <p className="small">
+        Abandon “{quest.name}”? You lose this attempt’s progress and earn no reward. You keep your
+        items. Speak to {giver || 'the giver'} to start again.
+      </p>
+      <button type="button" onClick={() => setConfirm(false)}>
+        Keep quest
+      </button>{' '}
+      <button
+        type="button"
+        className="secondary"
+        data-testid="quest-abandon-confirm"
+        disabled={disabled}
+        onClick={() => {
+          if (quest.acceptedAt) quests.abandon(quest.questId, quest.acceptedAt);
+          setConfirm(false);
+        }}
+      >
+        Confirm abandonment
+      </button>
+    </div>
+  );
+}
+
 /** Quest log window: active and completed quests with details, progress and rewards. */
 export function QuestLogWindow() {
-  const { state, gameData } = useGame();
-  const [tab, setTab] = useState<'active' | 'completed'>('active');
-  const list = state.quests.filter((q) =>
-    tab === 'active'
-      ? q.state === 'active' || q.state === 'ready_to_turn_in'
-      : q.state === 'completed',
-  );
+  const { state, gameData, controls } = useGame();
+  const [tab, setTab] = useState<'active' | 'completed' | 'available' | 'map'>('active');
+  const [everywhere, setEverywhere] = useState(false);
+  if (!state.open.has('quests')) return null;
+  const current = controls.zoneId();
+  const list = state.quests.filter((q) => {
+    if (tab === 'map') return false;
+    if (tab === 'active') return q.state === 'active' || q.state === 'ready_to_turn_in';
+    if (tab === 'completed') return q.state === 'completed';
+    return (
+      q.state === 'available' &&
+      (everywhere || storyQuest(gameData, q) || questGiverZone(gameData, q) === current)
+    );
+  });
+  if (tab === 'available')
+    list.sort((a, b) => Number(storyQuest(gameData, b)) - Number(storyQuest(gameData, a)));
+  const track = (id: string) => {
+    state.trackQuest(id);
+    state.toggle('quests', false);
+  };
   return (
     <Window id="quests" title="Quests">
       <Tabs
@@ -269,14 +342,29 @@ export function QuestLogWindow() {
         onChange={setTab}
         options={[
           { id: 'active', label: 'Active' },
+          { id: 'available', label: 'Offers' },
           { id: 'completed', label: 'Completed' },
+          { id: 'map', label: 'Map' },
         ]}
       />
-      {list.length === 0 && (
+      {tab === 'map' && <QuestMap track={track} />}
+      {tab === 'available' && (
+        <label className="small">
+          <input
+            type="checkbox"
+            checked={everywhere}
+            onChange={(e) => setEverywhere(e.currentTarget.checked)}
+          />{' '}
+          Show offers in other regions
+        </label>
+      )}
+      {tab !== 'map' && list.length === 0 && (
         <p className="muted small">
           {tab === 'active'
-            ? 'No quests in progress. Talk to people in Greenvale.'
-            : 'Nothing completed yet.'}
+            ? 'Choose Offers to follow a quest to its giver.'
+            : tab === 'available'
+              ? 'No new work here. Check other regions or return after your daily bounty resets.'
+              : 'Nothing completed yet.'}
         </p>
       )}
       {list.map((q) => (
@@ -287,17 +375,29 @@ export function QuestLogWindow() {
           data-state={q.state}
         >
           <h3>{q.name}</h3>
+          {tab === 'available' && (
+            <p className="small muted">
+              {storyQuest(gameData, q)
+                ? 'Story'
+                : gameData.quest(q.questId).repeatable
+                  ? 'Daily'
+                  : 'Local'}{' '}
+              · {q.giverNpcId && gameData.npcs.get(q.giverNpcId)?.name} ·{' '}
+              {gameData.zones.get(questGiverZone(gameData, q) ?? '')?.name}
+            </p>
+          )}
           {q.state !== 'completed' && (
             <button
               className="secondary"
-              onClick={() => state.trackQuest(q.questId)}
+              onClick={() => track(q.questId)}
               data-testid="quest-track"
             >
-              Track quest
+              {tab === 'available' ? 'Guide to giver' : 'Track quest'}
             </button>
           )}
+          {tab === 'active' && <AbandonQuest key={q.acceptedAt} quest={q} />}
           <p className="small">{q.description}</p>
-          {q.state !== 'completed' && <Objectives quest={q} />}
+          {tab === 'active' && <Objectives quest={q} />}
           {q.state === 'ready_to_turn_in' && (
             <p className="ready small">{returnTo(q, (id) => gameData.npcs.get(id)?.name)}</p>
           )}

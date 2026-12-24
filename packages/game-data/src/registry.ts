@@ -171,16 +171,19 @@ export class GameData {
     for (const a of this.raw.abilities) {
       if (a.classId) need(this.classes, a.classId, `ability ${a.id}`);
       if (a.placeholder) continue;
-      // What the runtime supports today: instant, hostile-target, cooldown-only abilities.
-      if (a.targeting !== 'enemy') errors.push(`ability ${a.id}: only 'enemy' targeting is live`);
-      if (a.castTimeMs !== 0 || a.resourceCost !== 0)
-        errors.push(`ability ${a.id}: cast times and resource costs are not supported yet`);
-      if (a.autoAttack === (a.damage !== null))
-        errors.push(`ability ${a.id}: needs exactly one of autoAttack or damage`);
+      if (a.targeting !== (a.healing ? 'ally' : 'enemy'))
+        errors.push(`ability ${a.id}: invalid target for effect`);
+      if (a.castTimeMs !== 0) errors.push(`ability ${a.id}: cast times are not supported yet`);
+      if ([a.autoAttack, a.damage, a.healing].filter(Boolean).length !== 1)
+        errors.push(`ability ${a.id}: needs exactly one of autoAttack, damage or healing`);
+      if (a.autoAttack && a.resourceCost)
+        errors.push(`ability ${a.id}: automatic attacks must be free`);
       if (a.damage && a.damage.base.min > a.damage.base.max)
         errors.push(`ability ${a.id}: damage min > max`);
     }
     for (const c of this.raw.classes) {
+      if (c.playable && !this.abilities.get(c.baseAbilityIds[0] ?? '')?.autoAttack)
+        errors.push(`class ${c.id}: first slot must be automatic`);
       for (const id of c.baseAbilityIds) {
         const a = this.abilities.get(id);
         if (a && a.classId && a.classId !== c.id)

@@ -10,6 +10,13 @@ import { randomInt } from './random';
  * First-pass formulas, not balanced (docs/gameplay/classes.md).
  */
 
+/** One point recovers every 200 ms. Persist only the full-recovery time, like an ability
+ * cooldown, so disconnects, transfers and checkpoint recovery never refill a spent pool early. */
+export const RESOURCE_RECOVERY_MS = 200;
+export function resourcePoints(maximum: number, fullAt: number, nowMs: number): number {
+  return Math.max(0, maximum - Math.ceil(Math.max(0, fullAt - nowMs) / RESOURCE_RECOVERY_MS));
+}
+
 /** A class's bar, in slot order (locked abilities included; check `abilityAvailability`). */
 export function classAbilities(gameData: GameData, classId: string): AbilityDefinition[] {
   const cls = gameData.classes.get(classId);

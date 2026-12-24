@@ -1,5 +1,6 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { Scene } from '@babylonjs/core/scene';
 import { getGameData } from '@mmo/game-data';
@@ -23,6 +24,7 @@ import { FloatingText } from './floating-text';
 import { AnalogInput } from './analog-input';
 import { PlayerController } from './player-controller';
 import { createEngine } from './renderer';
+import { createSky } from './sky';
 import { WorldView } from './world-view';
 import { travelAt } from '@mmo/game-data';
 
@@ -47,8 +49,13 @@ export async function startGame(args: {
   const { engine, kind } = await createEngine(args.canvas);
   const scene = new Scene(engine);
   const light = new HemisphericLight('sun', new Vector3(0.3, 1, 0.2), scene);
+  light.intensity = 0.74;
+  const sun = new DirectionalLight('daylight', new Vector3(0.8, -1, 0.34), scene);
+  sun.intensity = 0.48;
+  sun.diffuse = new Color3(1, 0.92, 0.76);
   light.groundColor = new Color3(0.3, 0.3, 0.35);
 
+  const sky = createSky(scene, light, sun);
   const state = new GameState(args.character);
   state.renderer = kind;
   const actions = new ItemActions(args.api, state, gameData);
@@ -86,6 +93,8 @@ export async function startGame(args: {
     if (enemy) combat.target(enemy.id);
   };
   mountGameUi(args.ui, {
+    speak: (channel, text) => net.send('chat.send', { channel, text }),
+    api: args.api,
     state,
     actions,
     combat,
@@ -170,6 +179,7 @@ export async function startGame(args: {
   });
 
   const worldView = new WorldView(scene, gameData);
+  let overland = false;
   let entities: EntityViews | undefined;
   let player: PlayerController | undefined;
   let firstJoin: ((v: void) => void) | undefined;
@@ -178,6 +188,7 @@ export async function startGame(args: {
   net.on('auth.ok', (m) => {
     const changedZone = zoneId !== m.d.zoneId;
     zoneId = m.d.zoneId;
+    overland = gameData.raw.worldCatalog?.regions.some((r) => r.zoneId === m.d.zoneId) ?? false;
     if (changedZone) worldView.loadZone(m.d.zoneId);
     state.update((s) => {
       s.character = m.d.character;
@@ -200,6 +211,7 @@ export async function startGame(args: {
         gameData.collisionWorld(m.d.zoneId),
         analog,
       );
+      player.actor.setClass(m.d.character.classId);
       firstJoin?.();
     } else {
       // Reconnected: the server sends fresh snapshots; drop everything we knew about the world.
@@ -319,6 +331,9 @@ export async function startGame(args: {
         readyAtLocal: a.readyAt > 0 ? a.readyAt + offset : 0,
       }));
       s.globalReadyAtLocal = m.d.globalReadyAt > 0 ? m.d.globalReadyAt + offset : 0;
+      s.resource = m.d.resource
+        ? { maximum: m.d.resource.maximum, fullAtLocal: m.d.resource.fullAt + offset }
+        : null;
     });
     for (const id of m.d.newlyUnlocked) {
       const name = gameData.abilities.get(id)?.name ?? id;
@@ -326,9 +341,26 @@ export async function startGame(args: {
       state.addLog(`You learned ${name}`);
     }
   });
-  net.on('entity.health', (m) =>
-    patchEntity(m.d.entityId, { health: m.d.health, maxHealth: m.d.maxHealth, dead: m.d.dead }),
-  );
+  net.on('entity.health', (m) => {
+    const { entityId, health, maxHealth, dead, heal } = m.d;
+    patchEntity(entityId, { health, maxHealth, dead });
+    if (!heal) return;
+    const onMe = entityId === state.myEntityId;
+    const mine = heal.sourceId === state.myEntityId;
+    const to = onMe ? player?.position : entities?.meshPosition(entityId);
+    const from = mine ? player?.position : entities?.meshPosition(heal.sourceId);
+    const spell = gameData.abilities.get(heal.abilityId);
+    if (from && to && heal.sourceId !== entityId && spell)
+      effects.projectile(from, to, spell.icon.color);
+    if (!mine && !onMe) return;
+    const at = onMe
+      ? player && projectToScreen(scene, player.position.add(new Vector3(0, 1.2, 0)))
+      : entities?.screenPosition(entityId, scene);
+    if (at) floating.spawn(at, `+${heal.amount}`, 'healed');
+    combatLine(
+      `${spell?.name ?? 'Healing'} restores ${heal.amount} health to ${onMe ? 'you' : state.nameOf(entityId)}`,
+    );
+  });
   net.on('combat.death', (m) => {
     patchEntity(m.d.entityId, { dead: true, health: 0 });
     if (m.d.entityId === state.myEntityId) combatLine('You died', 'error');
@@ -349,7 +381,16 @@ export async function startGame(args: {
       const at = player && projectToScreen(scene, player.position.add(new Vector3(0, 1.5, 0)));
       if (at) floating.spawn(at, `+${m.d.xpGained} XP`, 'xp');
     }
-    if (m.d.levelsGained > 0) state.toast(`Level up! You are now level ${m.d.level}`);
+    if (m.d.levelsGained > 0) {
+      state.toast(`Level up! You are now level ${m.d.level}`);
+      const unlockedPath = gameData
+        .characterClass(state.character.classId)
+        .specialisationIds.some((id) => {
+          const level = gameData.specialisations.get(id)?.unlockLevel;
+          return level !== undefined && m.d.level >= level && m.d.level - m.d.levelsGained < level;
+        });
+      if (unlockedPath) state.toast('Choose your specialisation in the character sheet');
+    }
   });
   net.on('combat.loot', (m) => {
     // One entry per visible stack: a drop merged into a stack the same kill just created is
@@ -387,7 +428,13 @@ export async function startGame(args: {
       if (!q) continue;
       const o = e.objectiveId ? q.objectives.find((x) => x.id === e.objectiveId) : undefined;
       if (e.kind === 'accepted') state.toast(`Quest accepted: ${q.name}`);
-      else if (e.kind === 'progress' && o) state.addLog(`${o.label}: ${o.current} / ${o.required}`);
+      else if (e.kind === 'abandoned') {
+        if (state.trackedQuestId === q.questId) state.trackQuest(null);
+        if (state.dialogue?.quests.some((entry) => entry.quest.questId === q.questId))
+          state.update((s) => (s.dialogue = null));
+        state.toast('Quest abandoned · ' + q.name);
+      } else if (e.kind === 'progress' && o)
+        state.addLog(`${o.label}: ${o.current} / ${o.required}`);
       else if (e.kind === 'objective_complete' && o)
         state.toast(`${o.label}: ${o.current} / ${o.required} — complete`);
       else if (e.kind === 'ready') {
@@ -415,22 +462,52 @@ export async function startGame(args: {
   });
   net.on('party.update', (m) =>
     state.update((s) => {
+      if (s.party.partyId !== m.d.partyId)
+        s.chat = s.chat.filter((line) => line.channel !== 'party');
       s.party = m.d;
     }),
   );
   net.on('presence.update', (m) => state.addLog(`${m.d.name} ${m.d.event} the zone`));
-  net.on('chat.message', (m) => state.addLog(`[${m.d.channel}] ${m.d.from.name}: ${m.d.text}`));
+  net.on('chat.message', (m) => {
+    state.chat = [...state.chat.slice(-59), m.d];
+    if (m.d.channel === 'party' && !state.open.has('social')) state.socialActivity = true;
+    state.addLog(`[${m.d.channel}] ${m.d.from.name}: ${m.d.text}`);
+  });
+  net.on('social.changed', (m) =>
+    state.update((s) => {
+      s.socialRevision++;
+      if (!m.d.resync && !s.open.has('social')) s.socialActivity = true;
+    }),
+  );
   const updateWeapon = () =>
     player?.actor.setArmed(
       state.items
         .all()
-        .some((i) => i.instance.location.kind === 'equipped' && i.template.category === 'weapon'),
+        .some(
+          (i) =>
+            i.instance.location.kind === 'equipped' &&
+            i.template.category === 'weapon' &&
+            i.instance.durability?.current !== 0 &&
+            (state.character.classId !== 'class.ranger' ||
+              i.template.equipment?.equipmentTypeId === 'bow'),
+        ),
     );
   net.on('inventory.snapshot', (m) => {
     state.items.replaceAll(m.d.items);
     updateWeapon();
   });
   net.on('inventory.updated', (m) => {
+    for (const i of m.d.items) {
+      const old = state.items.get(i.instance.id)?.instance;
+      if (
+        old &&
+        old.version < i.instance.version &&
+        old.durability &&
+        old.durability.current > 0 &&
+        i.instance.durability?.current === 0
+      )
+        state.toast(i.template.name + ' broke. Visit a merchant for repairs.', 'error');
+    }
     const before = new Set(state.items.all().map((i) => i.instance.id));
     state.items.apply(m.d.items, m.d.removed);
     updateWeapon();
@@ -494,8 +571,9 @@ export async function startGame(args: {
   engine.runRenderLoop(() => {
     const dt = engine.getDeltaTime() / 1000;
     if (!player || !entities) return;
-    player.update(dt);
+    player.update(dt, overland, state.vitals?.inCombat ?? false);
     worldView.update(player.position);
+    if (zoneId) sky(zoneId, Date.now() + state.serverOffsetMs, player.position);
     entities.update(dt);
     effects.update(dt);
     const pickup =

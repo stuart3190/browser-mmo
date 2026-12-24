@@ -92,6 +92,8 @@ export const ItemResponseSchema = z.object({ item: ItemSchema });
 // --- Marketplace -----------------------------------------------------------------
 
 export const CreateListingRequestSchema = z.object({
+  recipientName: z.string().trim().min(1).max(20).optional(),
+  expectedVersion: z.number().int().nonnegative().optional(),
   characterId: UuidSchema,
   itemInstanceId: UuidSchema,
   price: z.number().int().positive(),

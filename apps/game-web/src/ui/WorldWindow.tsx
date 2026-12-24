@@ -1,15 +1,22 @@
 import { useEffect, useState } from 'react';
-import { distance2D } from '@mmo/game-data';
+import { questDestination } from '../state/quest-navigation';
+import {
+  distance2D,
+  worldDestination,
+  bellsRinging,
+  BELL_WINDOW_MS,
+  worldConditions,
+} from '@mmo/game-data';
 import { Window } from './Window';
 import { useGame } from './context';
 
 export function WorldWindow() {
   const { state, gameData, controls } = useGame();
   const world = gameData.raw.worldCatalog;
+  const zoneId = controls.zoneId() ?? state.character.zoneId;
   const current = world?.regions.find(
     (r) =>
-      r.zoneId === state.character.zoneId ||
-      (state.character.zoneId === world.enclave.zoneId && r.id === world.enclave.regionId),
+      r.zoneId === zoneId || (zoneId === world.enclave.zoneId && r.id === world.enclave.regionId),
   );
   const [regionId, setRegion] = useState(current?.id ?? '');
   const [, refresh] = useState(0);
@@ -19,9 +26,20 @@ export function WorldWindow() {
     return () => clearInterval(timer);
   }, [state.open.has('world')]);
   useEffect(() => setRegion(current?.id ?? ''), [current?.id]);
-  if (!world) return null;
+  if (!world || !state.open.has('world')) return null;
   const region = world.regions.find((r) => r.id === regionId) ?? current;
   const pos = controls.position();
+  const now = Date.now() + state.serverOffsetMs;
+  const sky = worldConditions(zoneId, now);
+  const active = (gameData.raw.dungeonEntries ?? []).filter((d) =>
+    d.enemyIds.some((id) => bellsRinging(id, now)),
+  );
+  const remaining = Math.ceil((BELL_WINDOW_MS - (now % BELL_WINDOW_MS)) / 60000);
+  const recommended =
+    pos &&
+    (state.worldDestinationId
+      ? worldDestination(world, state.worldDestinationId, zoneId, pos)?.passage?.travel.id
+      : questDestination(gameData, state.quests, state.trackedQuestId, zoneId, pos)?.travelId);
   const guide = (id: string) =>
     state.update((s) => {
       s.worldDestinationId = id;
@@ -30,7 +48,7 @@ export function WorldWindow() {
   return (
     <Window id="world" title="World / Travel">
       <p className="small">
-        {current?.name ?? state.zoneName} ·{' '}
+        {current?.name ?? state.zoneName} · {sky.period} · {sky.weather} ·{' '}
         {current
           ? `recommended ${current.levelBand.min}–${current.levelBand.max} · ${current.danger}`
           : ''}
@@ -58,40 +76,26 @@ export function WorldWindow() {
       <p className="small">
         {region?.transitionIntent} Level bands are guidance, not travel locks.
       </p>
-      <h3>Places and routes</h3>
-      <div className="world-locations">
-        {world.locations
-          .filter((l) => l.regionId === region?.id)
-          .map((l) => (
-            <div key={l.id}>
+      {active.length > 0 && (
+        <details className="bell-event">
+          <summary>Ringing bells · +50% guardian XP · {remaining} min</summary>
+          <p className="small">
+            The bells move every 20 minutes. Defeat a listed guardian before the next toll to earn
+            extra combat XP.
+          </p>
+          {active.map((d) => (
+            <div className="world-departure" key={d.id}>
               <span>
-                {l.name}
+                {d.name}
                 <small>
-                  {state.discoveries.includes(l.id) ? '✓ Discovered · ' : 'Unvisited · '}
-                  {l.kind.replace('_', ' ')}
-                  {gameData.raw.dungeonEntries?.find((d) => d.locationId === l.id)
-                    ? ' · private dungeon'
-                    : ''}
-                  {l.zoneId === controls.zoneId() && pos
-                    ? ` · ${Math.round(distance2D(pos, l.position))} m`
-                    : ''}
+                  Level {d.recommendedLevel} · {gameData.enemies.get(d.enemyIds[0]!)?.name}
                 </small>
-                {gameData.raw.dungeonEntries
-                  ?.filter((d) => d.locationId === l.id)
-                  .map((d) => (
-                    <small key={d.id}>
-                      {d.name} · recommended level {d.recommendedLevel}. Private solo or party run ·
-                      level 4 required. Clear two guardians and the Bell Keeper. Each admitted
-                      player receives personal completion supplies.
-                    </small>
-                  ))}
               </span>
-              <button data-guide-location={l.id} onClick={() => guide(l.id)}>
-                Guide
-              </button>
+              <button onClick={() => guide(d.locationId)}>Guide</button>
             </div>
           ))}
-      </div>
+        </details>
+      )}
       <h3>Departures in this zone</h3>
       <p className="small">
         Stand within 5 m of the named node. Travel leaves zone parties; health, cooldowns, equipment
@@ -102,6 +106,7 @@ export function WorldWindow() {
           (t) =>
             world.locations.find((l) => l.id === t.fromLocationId)?.zoneId === controls.zoneId(),
         )
+        .sort((a, b) => Number(b.id === recommended) - Number(a.id === recommended))
         .map((t) => {
           const from = world.locations.find((l) => l.id === t.fromLocationId)!,
             to = world.locations.find((l) => l.id === t.toLocationId)!;
@@ -109,6 +114,7 @@ export function WorldWindow() {
           return (
             <div className="world-departure" key={t.id}>
               <span>
+                {recommended === t.id && <strong>◆ Next passage · </strong>}
                 {from.name} → {to.name}
                 <small>
                   {t.mode} · {Math.round(distance)} m to departure
@@ -134,6 +140,43 @@ export function WorldWindow() {
             </div>
           );
         })}
+      <h3>Places and routes</h3>
+      <div className="world-locations">
+        {world.locations
+          .filter((l) => l.regionId === region?.id)
+          .map((l) => (
+            <div key={l.id}>
+              <span>
+                {l.name}
+                <small>
+                  {state.discoveries.includes(l.id) ? '✓ Discovered · ' : 'Unvisited · '}
+                  {l.kind.replace('_', ' ')}
+                  {gameData.raw.dungeonEntries?.some(
+                    (d) => d.locationId === l.id && d.mode === 'private_instance',
+                  )
+                    ? ' · private dungeon'
+                    : ''}
+                  {l.zoneId === controls.zoneId() && pos
+                    ? ` · ${Math.round(distance2D(pos, l.position))} m`
+                    : ''}
+                </small>
+                {gameData.raw.dungeonEntries
+                  ?.filter((d) => d.locationId === l.id)
+                  .map((d) => (
+                    <small key={d.id}>
+                      {d.name} · recommended level {d.recommendedLevel}.{' '}
+                      {d.mode === 'private_instance'
+                        ? 'Private solo or party run · level 4 required. Clear two guardians and the Bell Keeper. Each admitted player receives personal completion supplies.'
+                        : d.description}
+                    </small>
+                  ))}
+              </span>
+              <button data-guide-location={l.id} onClick={() => guide(l.id)}>
+                Guide
+              </button>
+            </div>
+          ))}
+      </div>
       <button
         onClick={() =>
           state.update((s) => {
@@ -145,9 +188,8 @@ export function WorldWindow() {
         Resume quest guidance
       </button>
       <p className="small">
-        Greenvale offers gathering, shops, field-gear crafting and a shared Broken Vault ruin. Other
-        regions remain greybox. Broken Vault private runs and Greenvale field professions are
-        available.
+        Speak to the host for local work or the warden for a daily bounty. The Broken Vault in
+        Greenvale offers private runs. Other ruins are shared hunts.
       </p>
     </Window>
   );

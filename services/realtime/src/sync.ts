@@ -92,6 +92,12 @@ export class AccountSync {
   }
 
   push(event: ChangeEvent): void {
+    if (event.k === 'social') {
+      for (const t of this.targetsForAccount(event.a)) {
+        if (event.c === null || t.characterId === event.c) t.send({ t: 'social.changed', d: {} });
+      }
+      return;
+    }
     if (this.pendingItems.size + this.pendingWallets.size >= 4096) {
       this.pendingItems.clear();
       this.pendingWallets.clear();

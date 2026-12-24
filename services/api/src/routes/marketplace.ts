@@ -13,6 +13,9 @@ import { parse, requireSession } from '../http';
 const ListingParams = z.object({ listingId: UuidSchema });
 const BrowseQuery = z.object({
   templateId: ContentIdSchema.optional(),
+  scope: z.enum(['public', 'inbox', 'mine']).default('public'),
+  characterId: UuidSchema.optional(),
+  offset: z.coerce.number().int().min(0).max(1000000).optional(),
   limit: z.coerce.number().int().min(1).max(200).optional(),
 });
 
@@ -22,9 +25,22 @@ export const marketplaceRoutes =
     const { ctx } = deps;
 
     app.get('/marketplace/listings', async (req) => {
-      requireSession(req);
+      const s = requireSession(req);
       const q = parse(BrowseQuery, req.query);
-      return { listings: await browseListings(ctx.db, ctx.now(), q) };
+      return {
+        listings: await browseListings(ctx.db, ctx.now(), {
+          ...(q.limit ? { limit: q.limit } : {}),
+          ...(q.offset ? { offset: q.offset } : {}),
+          ...(q.templateId ? { templateId: q.templateId } : {}),
+          ...(q.scope === 'mine'
+            ? { outboxAccountId: s.account.id }
+            : q.scope === 'inbox'
+              ? {
+                  inbox: { accountId: s.account.id, characterId: parse(UuidSchema, q.characterId) },
+                }
+              : {}),
+        }),
+      };
     });
 
     app.post('/marketplace/listings', async (req, reply) => {
@@ -35,6 +51,8 @@ export const marketplaceRoutes =
         itemInstanceId: body.itemInstanceId,
         price: body.price,
         durationHours: body.durationHours,
+        ...(body.recipientName ? { recipientName: body.recipientName } : {}),
+        ...(body.expectedVersion !== undefined ? { expectedVersion: body.expectedVersion } : {}),
       });
       return reply.status(201).send({ listing });
     });

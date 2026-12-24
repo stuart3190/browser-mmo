@@ -29,9 +29,9 @@ async function level(p: Awaited<ReturnType<typeof makePlayer>>) {
     .set({ level: 4 })
     .where(eq(schema.characters.id, p.characterId));
 }
-it('reserves one timed craft under competing requests, rejects early claims and completes exactly once after restart', async () => {
+it('serializes a three-job queue, rejects early claims and completes exactly once after restart', async () => {
   const p = await makePlayer(ctx);
-  await grant(p, 'material.world.wild_herb', 4);
+  await grant(p, 'material.world.wild_herb', 10);
   const req = {
     ...p,
     npcId: 'npc.world.greenvale_marches.profession',
@@ -41,6 +41,13 @@ it('reserves one timed craft under competing requests, rejects early claims and 
   const starts = await Promise.all(Array.from({ length: 6 }, () => exchangeAtNpc(ctx, req)));
   expect(starts.filter((r) => !r.duplicate)).toHaveLength(1);
   await expectCode(finishCraft(ctx, { ...p, jobId: req.requestId }), 'CONFLICT');
+  const more = await Promise.allSettled(
+    Array.from({ length: 3 }, () => exchangeAtNpc(ctx, { ...req, requestId: uuidv7() })),
+  );
+  expect(more.filter((r) => r.status === 'fulfilled')).toHaveLength(2);
+  const queued = await professionState(ctx, p.characterId);
+  expect(queued.jobs).toHaveLength(3);
+  expect(queued.jobs[2]!.readyAtMs - queued.jobs[0]!.readyAtMs).toBeGreaterThanOrEqual(10000);
   await expectCode(exchangeAtNpc(ctx, { ...req, requestId: uuidv7() }), 'CONFLICT');
   await ctx.db
     .update(schema.craftJobs)

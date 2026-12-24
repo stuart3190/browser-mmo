@@ -83,6 +83,9 @@ export class Parties {
       distance2D(x.position, y.position) <= 20
     );
   }
+  pendingInviter(to: string, invitationId: string) {
+    return this.invites.find((i) => i.to === to && i.id === invitationId)?.from;
+  }
   invite(from: string, to: string, now: number) {
     this.expire(now);
     if (!this.nearby(from, to)) this.fail('Invite a living player within 20 m in this zone');

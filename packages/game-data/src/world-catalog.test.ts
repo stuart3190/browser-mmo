@@ -37,12 +37,12 @@ it('creates five substantial partitioned landmasses, 24 regions and unchanged de
   }
   expect(gd.chunksForZone('zone.greenvale.meadows')).toEqual(old.chunks);
 });
-it('ships diverse reusable catalogs and focused Greenvale population while preserving other regions', () => {
+it('ships diverse reusable catalogs and the Bell Roads alongside the established Greenvale population', () => {
   expect(world.monsterFamilies).toHaveLength(10);
   expect(world.monsterFamilies.flatMap((f) => f.variants)).toHaveLength(74);
   expect(world.populations).toHaveLength(249);
   expect(world.resources).toHaveLength(10);
-  expect(gd.quests.size).toBe(getStarterGameData().quests.size + 10);
+  expect(gd.quests.size).toBe(getStarterGameData().quests.size + 10 + 23 * 3);
   expect(gd.raw.chunks.length).toBeLessThan(700);
   for (const r of world.regions) {
     expect(
@@ -50,7 +50,7 @@ it('ships diverse reusable catalogs and focused Greenvale population while prese
         .chunksForZone(r.zoneId)
         .flatMap((c) => c.spawnPoints)
         .filter((s) => s.kind === 'enemy'),
-    ).toHaveLength(r.zoneId === 'zone.aurelian.greenvale_marches' ? 19 : 3);
+    ).toHaveLength(r.zoneId === 'zone.aurelian.greenvale_marches' ? 19 : 8);
     expect(
       gd
         .chunksForZone(r.zoneId)
@@ -137,7 +137,7 @@ it('revalidates catalog links when the runtime registry is loaded directly', () 
   expect(() => GameData.load(raw)).toThrow();
 });
 it('links playable herb nodes to catalog resources and rejects invalid harvesting/dressing', () => {
-  expect(world.resourceNodes).toHaveLength(5);
+  expect(world.resourceNodes).toHaveLength(5 + 23 * 2);
   const spawns = gd.chunksForZone('zone.aurelian.greenvale_marches').flatMap((c) => c.spawnPoints);
   expect(
     spawns

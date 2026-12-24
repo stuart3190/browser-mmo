@@ -60,7 +60,7 @@ const live: AbilityDefinitionInput[] = [
     rangeMeters: 3.5,
     cooldownMs: 6_000,
     castTimeMs: 0,
-    resourceCost: 0,
+    resourceCost: 20,
     unlockLevel: 1,
     damage: {
       school: 'physical',
@@ -80,7 +80,7 @@ const live: AbilityDefinitionInput[] = [
     rangeMeters: 3.5,
     cooldownMs: 12_000,
     castTimeMs: 0,
-    resourceCost: 0,
+    resourceCost: 40,
     unlockLevel: 2,
     damage: {
       school: 'physical',
@@ -100,7 +100,7 @@ const live: AbilityDefinitionInput[] = [
     rangeMeters: 25,
     cooldownMs: 4_000,
     castTimeMs: 0,
-    resourceCost: 0,
+    resourceCost: 20,
     unlockLevel: 1,
     damage: {
       school: 'magic',
@@ -120,7 +120,7 @@ const live: AbilityDefinitionInput[] = [
     rangeMeters: 20,
     cooldownMs: 10_000,
     castTimeMs: 0,
-    resourceCost: 0,
+    resourceCost: 45,
     unlockLevel: 2,
     damage: {
       school: 'magic',
@@ -131,6 +131,100 @@ const live: AbilityDefinitionInput[] = [
     icon: { glyph: 'FL', color: '#ffcf40' },
     visual: 'projectile',
   },
+  {
+    id: 'ability.ranger.quick_shot',
+    name: 'Quick Shot',
+    description:
+      'Toggle automatic fire up to 24 m away. Start with a sling, then equip a bow in the Ranged slot.',
+    classId: 'class.ranger',
+    targeting: 'enemy',
+    rangeMeters: 24,
+    cooldownMs: 0,
+    castTimeMs: 0,
+    resourceCost: 0,
+    unlockLevel: 1,
+    autoAttack: true,
+    icon: { glyph: 'QS', color: '#a9cd92' },
+    visual: 'projectile',
+  },
+  {
+    id: 'ability.ranger.aimed_shot',
+    name: 'Aimed Shot',
+    description: 'Shoot from up to 32 m. Agility and ranged weapon damage increase the impact.',
+    classId: 'class.ranger',
+    targeting: 'enemy',
+    rangeMeters: 32,
+    cooldownMs: 4500,
+    castTimeMs: 0,
+    resourceCost: 22,
+    unlockLevel: 1,
+    damage: {
+      school: 'physical',
+      base: { min: 9, max: 13 },
+      weaponMultiplier: 0.85,
+      scaling: { agility: 0.8, attack_power: 0.5 },
+    },
+    icon: { glyph: 'AS', color: '#79deac' },
+    visual: 'projectile',
+  },
+  {
+    id: 'ability.ranger.piercing_shot',
+    name: 'Pierce',
+    description:
+      'Drive a heavy shot into a target up to 18 m away. Save Focus for the approaching foe.',
+    classId: 'class.ranger',
+    targeting: 'enemy',
+    rangeMeters: 18,
+    cooldownMs: 10000,
+    castTimeMs: 0,
+    resourceCost: 40,
+    unlockLevel: 2,
+    damage: {
+      school: 'physical',
+      base: { min: 15, max: 20 },
+      weaponMultiplier: 1.3,
+      scaling: { agility: 1.1, attack_power: 0.6 },
+    },
+    icon: { glyph: 'P', color: '#dcec88' },
+    visual: 'projectile',
+  },
+  {
+    id: 'ability.cleric.smite',
+    name: 'Smite',
+    description:
+      'Strike a foe with sacred light from up to 22 m. Scales with Spirit and spell power.',
+    classId: 'class.cleric',
+    targeting: 'enemy',
+    rangeMeters: 22,
+    cooldownMs: 3500,
+    castTimeMs: 0,
+    resourceCost: 16,
+    unlockLevel: 1,
+    damage: {
+      school: 'magic',
+      base: { min: 9, max: 14 },
+      weaponMultiplier: 0,
+      scaling: { spirit: 0.75, spell_power: 0.85 },
+    },
+    icon: { glyph: 'SM', color: '#ffd68a' },
+    visual: 'projectile',
+  },
+  {
+    id: 'ability.cleric.mend',
+    name: 'Mend',
+    description:
+      'Restore health to a selected party member within 24 m. With no ally selected, heal yourself.',
+    classId: 'class.cleric',
+    targeting: 'ally',
+    rangeMeters: 24,
+    cooldownMs: 7500,
+    castTimeMs: 0,
+    resourceCost: 32,
+    unlockLevel: 1,
+    healing: { base: 16, scaling: { spirit: 1.15, spell_power: 0.7 } },
+    icon: { glyph: '✚', color: '#8aefcd' },
+    visual: 'projectile',
+  },
 ];
 
 export const abilities: AbilityDefinitionInput[] = [
@@ -138,10 +232,7 @@ export const abilities: AbilityDefinitionInput[] = [
   ability('ability.warrior.shield_wall', 'Shield Wall', 'self', 0, 60_000, 10),
   ability('ability.warrior.whirlwind', 'Whirlwind', 'aoe_self', 5, 10_000, 10),
   ability('ability.mage.frost_nova', 'Frost Nova', 'aoe_self', 8, 20_000, 10),
-  ability('ability.ranger.aimed_shot', 'Aimed Shot', 'enemy', 35, 6_000),
   ability('ability.ranger.call_companion', 'Call Companion', 'self', 0, 5_000, 10),
-  ability('ability.cleric.mend', 'Mend', 'ally', 30, 0),
-  ability('ability.cleric.smite', 'Smite', 'enemy', 25, 0),
 ];
 
 const spec = (
@@ -201,7 +292,7 @@ export const classes: CharacterClassInput[] = [
   {
     id: 'class.warrior',
     name: 'Warrior',
-    description: 'Placeholder melee class.',
+    description: 'Fight toe to toe. Each automatic hit builds extra Rage for heavy blows.',
     resource: 'rage',
     baseStats: {
       strength: 12,
@@ -227,7 +318,7 @@ export const classes: CharacterClassInput[] = [
   {
     id: 'class.mage',
     name: 'Mage',
-    description: 'Placeholder magic class.',
+    description: 'Cast fire spells from afar. Manage Mana to keep a second burst in reserve.',
     resource: 'mana',
     baseStats: {
       strength: 4,
@@ -250,7 +341,8 @@ export const classes: CharacterClassInput[] = [
   {
     id: 'class.ranger',
     name: 'Ranger',
-    description: 'Placeholder ranged/hybrid class.',
+    description:
+      'Fire from range with a sling or bow. Keep your distance and save Focus for a finishing shot.',
     resource: 'focus',
     baseStats: {
       strength: 7,
@@ -264,14 +356,20 @@ export const classes: CharacterClassInput[] = [
     statsPerLevel: { agility: 2, stamina: 1, strength: 1, max_health: 11 },
     armorProficiencies: ['mail', 'leather', 'cloth'],
     weaponProficiencies: ['bow', 'crossbow', 'dagger', 'sword', 'axe'],
-    baseAbilityIds: ['ability.ranger.aimed_shot'],
+    playable: true,
+    baseAbilityIds: [
+      'ability.ranger.quick_shot',
+      'ability.ranger.aimed_shot',
+      'ability.ranger.piercing_shot',
+    ],
     specialisationIds: specIds('class.ranger'),
     placeholder: true,
   },
   {
     id: 'class.cleric',
     name: 'Cleric',
-    description: 'Placeholder healer/support class.',
+    description:
+      'Smite enemies with sacred light. Mend heals a selected party member or heals you while fighting solo.',
     resource: 'mana',
     baseStats: {
       strength: 8,
@@ -286,7 +384,8 @@ export const classes: CharacterClassInput[] = [
     statsPerLevel: { intellect: 1, spirit: 2, stamina: 1, max_health: 11, max_mana: 12 },
     armorProficiencies: ['mail', 'leather', 'cloth', 'shield'],
     weaponProficiencies: ['mace', 'staff', 'wand'],
-    baseAbilityIds: ['ability.cleric.mend', 'ability.cleric.smite'],
+    playable: true,
+    baseAbilityIds: ['ability.common.attack', 'ability.cleric.smite', 'ability.cleric.mend'],
     specialisationIds: specIds('class.cleric'),
     placeholder: true,
   },

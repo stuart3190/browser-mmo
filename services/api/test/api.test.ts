@@ -302,3 +302,28 @@ it('rejects a password login when rotation commits before session issuance', asy
     await prod.close();
   }
 });
+
+it('authenticates social reads, rejects forged invites and limits contact spam per account', async () => {
+  const { token } = await login('social_' + uniq());
+  const headers = auth(token);
+  const name = 'Social' + uniq().replace(/[0-9]/g, 'x');
+  const created = await app.inject({
+    method: 'POST',
+    url: '/v1/characters',
+    headers,
+    payload: { name, classId: 'class.warrior' },
+  });
+  const url =
+    '/v1/characters/' + created.json<{ character: { id: string } }>().character.id + '/social';
+  expect((await app.inject({ url })).statusCode).toBe(401);
+  const view = await app.inject({ url, headers });
+  expect(view.statusCode).toBe(200);
+  expect(view.headers['cache-control']).toContain('no-store');
+  expect(view.json()).toMatchObject({ contacts: [], guild: null, messages: [] });
+  const command = (payload: Record<string, string>) =>
+    app.inject({ method: 'POST', url, headers, payload });
+  expect((await command({ kind: 'request', name, accountId: uuidv7() })).statusCode).toBe(400);
+  for (let i = 0; i < 5; i++)
+    expect((await command({ kind: 'request', name })).statusCode).toBe(409);
+  expect((await command({ kind: 'request', name })).statusCode).toBe(429);
+});

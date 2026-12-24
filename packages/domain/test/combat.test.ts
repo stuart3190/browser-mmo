@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import { schema } from '@mmo/db';
-import { xpToNextLevel } from '@mmo/game-data';
+import { seededRng, xpToNextLevel } from '@mmo/game-data';
 import { uuidv7 } from '@mmo/shared';
 import {
   activeRespawns,
   awardKill,
   createCharacter,
   saveAbilityCooldowns,
+  selectSpecialisation,
   dueKillEvents,
   processKillEvent,
   recordKill,
@@ -20,13 +21,53 @@ import {
   saveCharacterHealth,
 } from '../src/index';
 import type { KillEventRecord } from '../src/index';
-import { containerId, expectCode, makePlayer, setupContext } from './helpers';
+import { addCharacter, containerId, expectCode, makePlayer, setupContext } from './helpers';
 
 const ctx = setupContext();
 const WOLF = 'enemy.greenvale.grey_wolf';
 const ZONE = 'zone.greenvale.meadows';
 
 describe('combat profile', () => {
+  it('uses an equipped ranged bow for the Ranger and restores sling damage when broken', async () => {
+    const ranger = await makePlayer(ctx, 'class.ranger');
+    const bowContext = { ...ctx, rng: seededRng(324) };
+    await ctx.db
+      .update(schema.characters)
+      .set({ level: 5 })
+      .where(eq(schema.characters.id, ranger.characterId));
+    const { created } = await inTransaction(ctx, (tx) =>
+      grantItemInTx(tx, bowContext, {
+        ...ranger,
+        templateId: 'weapon.bow.hunting_bow',
+        quantity: 1,
+        method: 'system',
+        actor: { accountId: null, characterId: null },
+      }),
+    );
+    await moveItem(ctx, {
+      ...ranger,
+      request: {
+        itemInstanceId: created.id,
+        expectedVersion: created.version,
+        to: { kind: 'equipped', slotId: 'ranged' },
+      },
+    });
+    const profile = () => getCombatProfile(ctx.db, ctx, ranger.characterId);
+    expect((await profile()).weapon).toMatchObject({
+      templateId: 'weapon.bow.hunting_bow',
+      min: 10,
+      max: 18,
+      attackSpeedMs: 2800,
+    });
+    await ctx.db
+      .update(schema.itemInstances)
+      .set({ durabilityCurrent: 0 })
+      .where(eq(schema.itemInstances.id, created.id));
+    expect((await profile()).weapon).toMatchObject({
+      templateId: null,
+      ...ctx.gameData.raw.combatRules.unarmed.damage,
+    });
+  });
   it('uses the equipped main-hand weapon and effective stats; unarmed otherwise', async () => {
     const p = await makePlayer(ctx, 'class.warrior');
     const bare = await getCombatProfile(ctx.db, ctx, p.characterId);
@@ -71,12 +112,45 @@ describe('combat profile', () => {
 });
 
 describe('class persistence', () => {
+  it('serialises competing specialisations and never stacks or changes another account’s selection', async () => {
+    const player = await makePlayer(ctx, 'class.cleric');
+    const select = (
+      specialisationId: string,
+      expectedId: string | null = null,
+      accountId = player.accountId,
+    ) =>
+      selectSpecialisation(ctx, { ...player, accountId, specialisationId, expectedId }, () => {});
+    const first = 'spec.cleric.healer',
+      second = 'spec.cleric.holy_warrior';
+    await expectCode(select(first), 'LEVEL_TOO_LOW');
+    await expectCode(select(first, null, uuidv7()), 'NOT_FOUND');
+    await ctx.db
+      .update(schema.characters)
+      .set({ level: 10 })
+      .where(eq(schema.characters.id, player.characterId));
+    await expectCode(select('spec.warrior.guardian'), 'CLASS_RESTRICTED');
+    const before = await getCombatProfile(ctx.db, ctx, player.characterId);
+    const results = await Promise.allSettled([select(first), select(second)]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const [row] = await ctx.db
+      .select()
+      .from(schema.characters)
+      .where(eq(schema.characters.id, player.characterId));
+    const chosen = row!.specialisationId!;
+    expect([first, second]).toContain(chosen);
+    await expectCode(select(first), 'CONFLICT');
+    const next = chosen === first ? second : first;
+    await select(next, chosen);
+    const final = await getCombatProfile(ctx.db, ctx, player.characterId);
+    expect(final.stats.spirit).toEqual((before.stats.spirit ?? 0) + (next === first ? 7 : 0));
+    expect(final.stats.armor ?? 0).toEqual(next === second ? 14 : 0);
+  });
   it('only playable classes can be created; the persisted class feeds the combat profile', async () => {
     const { accountId } = await makePlayer(ctx, 'class.warrior');
-    await expectCode(
-      createCharacter(ctx, { accountId, name: 'Rangerperson', classId: 'class.ranger' }),
-      'VALIDATION_FAILED',
-    );
+    for (const classId of ['class.ranger', 'class.cleric']) {
+      const id = await addCharacter(ctx, accountId, classId);
+      expect((await getCombatProfile(ctx.db, ctx, id)).classId).toBe(classId);
+    }
     await expectCode(
       createCharacter(ctx, { accountId, name: 'Nobodyclass', classId: 'class.nope' }),
       'VALIDATION_FAILED',
@@ -244,10 +318,11 @@ describe('kill rewards', () => {
   it('players can take items out of the mailbox but never put items in', async () => {
     const p = await makePlayer(ctx, 'class.warrior');
     await fillBags(p, false);
+    // This test fills only the backpack. A wolf can roll two pouch-only drops.
     const r = await awardKill(ctx, {
       killId: uuidv7(),
       characterId: p.characterId,
-      enemyId: WOLF,
+      enemyId: 'enemy.greenvale.brackenmaw',
       zoneId: ZONE,
     });
     const mailed = r.items.find(

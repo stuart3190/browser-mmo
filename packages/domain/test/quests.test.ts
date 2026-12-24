@@ -3,6 +3,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { schema } from '@mmo/db';
 import { uuidv7 } from '@mmo/shared';
 import {
+  abandonQuest,
   acceptQuest,
   awardKill,
   getBalances,
@@ -389,5 +390,58 @@ describe('turning in', () => {
         ),
       )) as [{ n: number }];
     expect(n).toBe(0);
+  });
+});
+
+describe('abandoning a specific quest acceptance', () => {
+  it('enforces ownership, clears kill credit, keeps collected goods and rejects an old confirmation', async () => {
+    const p = await readyPlayer(),
+      other = await makePlayer(ctx);
+    const request = { ...p, questId: Q, acceptedAt: (await view(p)).acceptedAt! };
+    const balance = await gold(p);
+    await expectCode(abandonQuest(ctx, { ...request, accountId: other.accountId }), 'NOT_FOUND');
+    expect((await view(p)).state).toBe('ready_to_turn_in');
+    await abandonQuest(ctx, request);
+    expect((await view(p)).state).toBe('available');
+    expect(await pelts(p)).toBe(3);
+    expect(await gold(p)).toBe(balance);
+    await expectCode(turnInQuest(ctx, { ...p, questId: Q, npcId: MAREN }), 'QUEST_NOT_ACTIVE');
+    await acceptQuest(ctx, { ...p, questId: Q, npcId: MAREN });
+    await expectCode(abandonQuest(ctx, request), 'QUEST_NOT_ACTIVE');
+    expect((await view(p)).objectives.map((o) => o.current)).toEqual([0, 3]);
+  });
+  it('allows either payment or abandonment once when they race', async () => {
+    const p = await readyPlayer();
+    const request = { ...p, questId: Q, acceptedAt: (await view(p)).acceptedAt! };
+    const result = await Promise.allSettled([
+      abandonQuest(ctx, request),
+      turnInQuest(ctx, { ...p, questId: Q, npcId: MAREN }),
+    ]);
+    expect(result.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const completed = result[1].status === 'fulfilled';
+    expect((await view(p)).state).toBe(completed ? 'completed' : 'available');
+    expect(await pelts(p)).toBe(completed ? 0 : 3);
+  });
+  it('rejects abandonment after a repeatable payout and preserves the 24 hour lockout', async () => {
+    const p = await makePlayer(ctx),
+      q = ctx.gameData.quest('quest.bounty.amber_coast');
+    const req = { ...p, questId: q.id, npcId: q.giverNpcId! };
+    await ctx.db
+      .update(schema.characters)
+      .set({ level: 10 })
+      .where(eq(schema.characters.id, p.characterId));
+    const start = async () =>
+      (await acceptQuest(ctx, req)).find((e) => e.questId === q.id)!.acceptedAt!;
+    const old = await start();
+    await abandonQuest(ctx, { ...req, acceptedAt: old });
+    const next = await start();
+    await expectCode(abandonQuest(ctx, { ...req, acceptedAt: old }), 'QUEST_NOT_ACTIVE');
+    await ctx.db
+      .update(schema.characterQuests)
+      .set({ progress: { [q.objectives[0]!.id]: 1 } })
+      .where(eq(schema.characterQuests.characterId, p.characterId));
+    await turnInQuest(ctx, req);
+    await expectCode(abandonQuest(ctx, { ...req, acceptedAt: next }), 'QUEST_NOT_ACTIVE');
+    await expectCode(acceptQuest(ctx, req), 'QUEST_ALREADY_COMPLETED');
   });
 });

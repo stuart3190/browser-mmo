@@ -1,0 +1,66 @@
+.social-content {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.social-content fieldset {
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.social-content .social-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-block: 5px;
+}
+.social-row > strong {
+  margin-right: auto;
+}
+.social-row > input {
+  flex: 1;
+  min-width: 90px;
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font: inherit;
+  color: inherit;
+  background: #080b1080;
+}
+.social-row > input:focus {
+  outline: 2px solid var(--accent);
+}
+.social-content button {
+  padding: 7px 10px;
+}
+.social-content time {
+  font-size: 11px;
+  color: var(--muted);
+}
+.social-content strong {
+  color: var(--accent);
+}
+.social-content .social-history {
+  padding: 6px 8px;
+  max-height: min(24dvh, 220px);
+  overflow: auto;
+  background: #080b1080;
+  border-radius: var(--radius);
+  line-height: 1.6;
+}
+.social-content .social-error {
+  color: #ffb4a5;
+}
+.ui-root.touch .social-content :is(button, input) {
+  min-height: 44px;
+}
+.ui-root.touch .social-content input {
+  font-size: 16px;
+}
+
+.social-content summary {
+  cursor: pointer;
+  padding-block: 10px;
+  color: var(--accent);
+}

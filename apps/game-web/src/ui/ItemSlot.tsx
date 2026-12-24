@@ -48,6 +48,20 @@ export function ItemSlot({
           E
         </span>
       )}
+      {(item.instance.flags.favourite ||
+        item.instance.flags.junk ||
+        item.instance.flags.locked ||
+        item.instance.durability?.current === 0) && (
+        <span className="slot-mark">
+          {item.instance.durability?.current === 0
+            ? '!'
+            : item.instance.flags.locked
+              ? '◆'
+              : item.instance.flags.favourite
+                ? '★'
+                : '×'}
+        </span>
+      )}
       {state.pending.has(item.instance.id) && <span className="slot-pending" />}
     </button>
   );

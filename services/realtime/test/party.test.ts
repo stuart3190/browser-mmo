@@ -147,3 +147,38 @@ it('party protocol authenticates roles, rejects replays and recovers membership 
   ca.ws.close();
   cb.ws.close();
 }, 30_000);
+
+it('enforces account blocks on party requests and on a previously outstanding invitation', async () => {
+  const { socialCommand } = await import('@mmo/domain');
+  const host = await boot();
+  const a = await player(),
+    b = await player();
+  const ca = await join(host.url, a),
+    cb = await join(host.url, b);
+  const [hero] = await handle.db
+    .select({ name: schema.characters.name })
+    .from(schema.characters)
+    .where(eq(schema.characters.id, a.characterId));
+  try {
+    ca.send('party.invite', { characterId: b.characterId });
+    const invitation = (await cb.waitFor('party.update', (m) => !!m.d.invitation)).d.invitation!;
+    await socialCommand(ctx, b, { kind: 'block', name: hero!.name });
+    expect(
+      await cb.error(cb.send('party.respond', { invitationId: invitation.id, accept: true })),
+    ).toBe('FORBIDDEN');
+    expect(await ca.error(ca.send('party.invite', { characterId: b.characterId }))).toBe(
+      'FORBIDDEN',
+    );
+    await socialCommand(ctx, b, { kind: 'unblock', heroId: a.characterId });
+    ca.send('party.invite', { characterId: b.characterId });
+    const fresh = await cb.waitFor(
+      'party.update',
+      (m) => !!m.d.invitation && m.d.invitation.id !== invitation.id,
+    );
+    cb.send('party.respond', { invitationId: fresh.d.invitation!.id, accept: true });
+    await ca.waitFor('party.update', (m) => m.d.members.length === 2);
+  } finally {
+    ca.ws.close();
+    cb.ws.close();
+  }
+}, 30_000);

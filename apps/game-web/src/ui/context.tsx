@@ -4,6 +4,7 @@ import type { GameState } from '../state/game-state';
 import type { CombatActions } from '../state/combat-actions';
 import type { ItemActions } from '../state/item-actions';
 import type { QuestActions } from '../state/quest-actions';
+import type { ApiClient } from '../api';
 import type { AnalogInput } from '../game/analog-input';
 
 export interface Controls {
@@ -21,6 +22,8 @@ export interface Controls {
 }
 
 export interface UiDeps {
+  speak: (channel: 'party' | 'zone' | 'say', text: string) => void;
+  api: ApiClient;
   party: {
     invite: (id: string) => void;
     respond: (id: string, accept: boolean) => void;

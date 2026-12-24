@@ -101,6 +101,10 @@ export const ListingStatusSchema = z.enum(['active', 'sold', 'cancelled', 'expir
 export type ListingStatus = z.infer<typeof ListingStatusSchema>;
 
 export const MarketplaceListingSchema = z.object({
+  recipientCharacterId: UuidSchema.optional(),
+  sellerName: z.string().optional(),
+  recipientName: z.string().optional(),
+  condition: z.object({ current: z.number(), max: z.number() }).optional(),
   id: UuidSchema,
   sellerAccountId: UuidSchema,
   sellerCharacterId: UuidSchema,

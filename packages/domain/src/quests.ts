@@ -66,7 +66,7 @@ function offeredQuests(ctx: DomainContext): QuestDefinition[] {
   return [...ctx.gameData.quests.values()].filter((q) => !q.placeholder);
 }
 
-/** Every (non-placeholder) quest with this character's authoritative state and progress. */
+/** Character log. Hidden future chapters unlock on the same server checks as acceptance. */
 export async function getQuestLog(
   db: DbOrTx,
   ctx: DomainContext,
@@ -80,7 +80,14 @@ export async function getQuestLog(
   const records = new Map((await questRows(db, characterId)).map((r) => [r.questId, toRecord(r)]));
   const counts = await countCharacterItems(db, characterId, QUEST_ITEM_CONTAINERS);
   const count = (id: string) => counts.get(id) ?? 0;
-  return offeredQuests(ctx).map((def) => questView(def, character.level, records, count));
+  return offeredQuests(ctx)
+    .filter(
+      (def) =>
+        !def.hideUntilAvailable ||
+        records.has(def.id) ||
+        questAvailability(def, character.level, records).ok,
+    )
+    .map((def) => questView(def, character.level, records, count));
 }
 
 export interface NpcDialogue {
@@ -204,6 +211,44 @@ export async function acceptQuest(
       throw new DomainError(ErrorCode.QUEST_NOT_AVAILABLE, 'You are already on that quest');
   });
   return getQuestLog(ctx.db, ctx, input.characterId);
+}
+
+/** Abandon just the current acceptance. Serialise against payment, kills and reacceptance.
+ * A paid cycle is never deleted. A repeat can only become active after its cooldown expired.
+ * No grants or inventory operations happen here, including when objectives are already ready. */
+export async function abandonQuest(
+  ctx: DomainContext,
+  input: {
+    accountId: string;
+    characterId: string;
+    questId: string;
+    acceptedAt: string;
+  },
+): Promise<void> {
+  const def = ctx.gameData.quests.get(input.questId);
+  if (!def || def.placeholder) throw new DomainError(ErrorCode.NOT_FOUND, 'Unknown quest');
+  await inTransaction(ctx, async (tx) => {
+    const actor = await lockCharacter(tx, input.characterId);
+    if (actor.accountId !== input.accountId)
+      throw new DomainError(ErrorCode.NOT_FOUND, 'Character not found');
+    const q = schema.characterQuests;
+    const [removed] = await tx
+      .delete(q)
+      .where(
+        and(
+          eq(q.characterId, actor.id),
+          eq(q.questId, def.id),
+          eq(q.status, 'active'),
+          eq(q.acceptedAt, new Date(input.acceptedAt)),
+        ),
+      )
+      .returning({ questId: q.questId });
+    if (!removed)
+      throw new DomainError(
+        ErrorCode.QUEST_NOT_ACTIVE,
+        'That quest has changed. Check your quest log.',
+      );
+  });
 }
 
 /**

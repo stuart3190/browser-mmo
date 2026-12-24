@@ -1132,3 +1132,66 @@ silently deleting them during startup could discard an unfinished outbox.
 
 **Verification:** Gateway regression models a late image after reset and proves restart reclamation;
 the earned preview's orphan was reclaimed by the real host with no manual deletion.
+
+## 2026-12-24 — Bell Roads, personal progression and shared regions
+
+The existing story and world loaders join 23 authored chapters to the Greenvale conclusion.
+The atlas owns towns, gates, merchants, habitats, gathering sites and roads. The quest journal
+builds its regional map from the same prerequisites used by the server. The marker is a bearing.
+It does not claim an obstacle-free straight line across open ground. Overland pace is calculated
+from the same rule for prediction and validation. Combat, private areas and the original enclave
+retain their normal pace. The bounded movement budget is unchanged in principle.
+
+Outdoor guardians occupy shared ruins. Broken Vault retains its existing admission, membership
+and private completion semantics. Membership, personal objective credit and party loot rotation
+continue to use the established server paths. An active quest can only be dropped by its owner.
+The client confirms the current acceptance time, which is checked under lock. Completion and
+daily history cannot be erased by abandoning a quest.
+
+The weather and hour are shared time functions. Lighting stays playable at night. Weather has no
+damage or pathing authority. Every 20 minutes a group of guardians awards extra combat experience.
+The durable death timestamp fixes eligibility, including party rewards processed after recovery.
+A client clock change cannot alter the payout. The cap remains 60 and the story reaches 50.
+
+The additive upgrade accepts exactly the previous published catalogue hash. It preserves existing
+entities and restores missing definitions at their authored spawns. Unrecognised saves fail closed.
+Keeping houses and their collision footprints fixed lets the revised road paths avoid moving
+players out of newly occupied space. Test upgrades use contiguous migration prefixes. A fixture
+that omitted only migration 0006 while applying dependent migrations could never represent a
+real installation. The qualification now covers a historical character, the last public schema,
+the current populated upgrade and an independent dump and restore.
+
+## 2026-12-24 — Combat resources, equipment wear and offers
+
+This supersedes the earlier deferral of combat resources and damage to equipment. Class, level,
+path, skills, health and resource costs remain server-controlled. Thirteen permanent passive
+choices unlock at level 10. The client animates recharge using server deadlines. Choosing a
+path is a separate deliberate action. Talent trees and active path-specific skills remain open.
+
+Each credited victory wears eligible gear equipped at settlement by one point inside the existing
+kill transaction. Settlement-time sampling is a trade-off that avoids a write for every attack.
+Zero condition removes equipment bonuses and weapon damage. Vendor repairs require a live,
+in-range, out-of-combat actor, an exact version and an idempotency key. The condition change,
+history and one-copper-per-point debit commit together.
+
+A direct offer is a listing addressed to one character. Public discovery excludes it and the
+purchase transaction independently checks that character under lock. Reusing escrow preserves
+one item identity, a single custody location, existing expiry and fee rules, and the sale ledger.
+Barter would need a different settlement protocol. Each character can have three paid sequential
+crafts, with unique live queue slots and character locking. Existing jobs retain slot zero.
+
+## 2026-12-24 — Conversations, scenery and delivery
+
+Private conversations, friends, guild membership and leadership are database records. Realtime
+invalidation signals prompt an authorised read without broadcasting private bodies. A block
+applies across the target account, including alternate characters. Nearby, zone and party
+messages remain contextual. The social integration test waits for both participants rather than
+relying on sleeps after unrelated listener-fault tests.
+
+Use original articulated models and vertex-coloured landscape batches in Babylon. One static
+scenery buffer per visible chunk keeps repeated tree branches, roof tiles and ground cover from
+becoming separate draw calls. Disposable resource models retain their replicated pick IDs.
+The server remains the authority for movement, picking range and combat. The new title image
+is original artwork, separate from real-time 3D geometry. No external model or texture service
+is required by the client. Browser automation uses local disposable users or the reserved
+development preview account. The five-connection ceiling stays in place pending host tests.

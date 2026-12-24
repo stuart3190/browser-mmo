@@ -13,11 +13,23 @@ import type { GameState } from './game-state';
  */
 export class ItemActions {
   constructor(
-    private readonly api: ApiClient,
+    readonly api: ApiClient,
     private readonly state: GameState,
     private readonly gameData: GameData,
   ) {}
 
+  async flag(item: Item, flags: Partial<Item['instance']['flags']>) {
+    const id = item.instance.id;
+    if (this.state.pending.has(id)) return;
+    this.state.update((s) => s.pending.add(id));
+    try {
+      this.state.items.apply([(await this.api.flags(id, flags)).item]);
+    } catch (err) {
+      this.state.toast(err instanceof Error ? err.message : 'Update failed', 'error');
+    } finally {
+      this.state.update((s) => s.pending.delete(id));
+    }
+  }
   equip(item: Item): Promise<void> {
     const slotId = chooseEquipSlot(this.gameData, item, this.state.items.equipped());
     if (!slotId) {

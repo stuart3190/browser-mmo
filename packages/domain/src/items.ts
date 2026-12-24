@@ -551,6 +551,8 @@ export async function setItemFlags(
     const item = await lockItem(tx, input.itemInstanceId);
     if (item.ownerAccountId !== input.accountId)
       throw new DomainError(ErrorCode.ITEM_NOT_OWNED, 'You do not own this item');
+    if (!['container', 'equipped'].includes(item.locationKind))
+      throw new DomainError(ErrorCode.ITEM_NOT_IN_EXPECTED_LOCATION, 'Item no longer available');
     const updated = await updateItem(tx, item, ctx.now(), {
       ...(input.locked !== undefined ? { isLocked: input.locked } : {}),
       ...(input.favourite !== undefined ? { isFavourite: input.favourite } : {}),

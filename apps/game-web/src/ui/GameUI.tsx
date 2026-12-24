@@ -12,6 +12,7 @@ import { hoverTooltip } from './hover';
 import { InventoryWindow } from './InventoryWindow';
 import { ItemDetails } from './ItemDetails';
 import { ItemTooltip } from './ItemTooltip';
+import { SocialWindow } from './SocialWindow';
 import { PartyPanel, PartySummary } from './PartyUI';
 import { FirstSteps } from './FirstSteps';
 import { AbilityBar } from './AbilityBar';
@@ -22,6 +23,7 @@ import { TouchControls, useTouchControls } from './TouchControls';
 
 const SHORTCUTS: Record<string, WindowId> = {
   KeyM: 'world',
+  KeyO: 'social',
   KeyP: 'party',
   KeyB: 'inventory',
   KeyI: 'inventory',
@@ -42,7 +44,7 @@ export function mountGameUi(root: HTMLElement, deps: UiDeps): void {
 function GameUI() {
   const { state, combat, gameData, controls } = useGame();
   const touch = useTouchControls();
-  const partyOpen = state.open.has('party');
+  const partyOpen = state.open.has('party') || state.open.has('social');
   useEffect(() => {
     if (partyOpen) controls.analog.clear();
   }, [partyOpen, controls]);
@@ -101,7 +103,10 @@ function GameUI() {
       <LogPanel />
       <details className="controls-help panel">
         <summary>Controls</summary>
-        <p>WASD to move · drag the view to orbit · scroll to zoom.</p>
+        <p>
+          WASD to move · drag the view to orbit · scroll to zoom. Travel 50% faster across the open
+          regions outside combat.
+        </p>
         <p>Click a creature or press Tab to target. F toggles attack; 1–3 use abilities.</p>
         <p>E to talk or pick up · B for Bag · C for gear · J for quests · Escape to close.</p>
         <p>On touch: left stick to move, drag the world to look, tap a target and use Attack.</p>
@@ -113,6 +118,7 @@ function GameUI() {
         <BankWindow />
         <QuestLogWindow />
         <PartyPanel />
+        <SocialWindow />
         <WorldWindow />
         <ProfessionWindow />
       </div>
@@ -205,6 +211,7 @@ function HoverTooltip() {
 }
 
 function ActionBar() {
+  const touch = useTouchControls();
   const { state, combat } = useGame();
   const t = state.targetInfo();
   const btn = (id: WindowId, label: string, key: string) => (
@@ -220,12 +227,13 @@ function ActionBar() {
   );
   return (
     <nav className="action-bar" aria-label="Game menus">
-      {btn('character', 'Character', 'C')}
+      {btn('character', touch ? 'Hero' : 'Character', 'C')}
       {btn('inventory', 'Bag', 'B')}
       {btn('bank', 'Bank', 'V')}
 
       {btn('quests', 'Quests', 'J')}
       {btn('party', 'Party', 'P')}
+      {btn('social', state.socialActivity ? 'Social •' : 'Social', 'O')}
       {btn('world', 'World', 'M')}
       {btn('professions', 'Skills', '')}
       {t && t.kind === 'enemy' && !t.dead && (

@@ -159,3 +159,39 @@ it('renders the frozen amber sector independently of enemy movement and cleans i
     engine.dispose();
   }
 });
+
+it('batches each resource and pickup into one pickable model with no leaked geometry', () => {
+  const engine = new NullEngine(),
+    scene = new Scene(engine);
+  try {
+    void scene.defaultMaterial;
+    const views = new EntityViews(scene, 'local');
+    for (const [kind, name] of [
+      ['pickup', 'Iron Longsword'],
+      ['pickup', 'Chest'],
+      ['resource_node', 'Iron Shard'],
+      ['resource_node', 'Wild Herb'],
+      ['resource_node', 'Hardwood'],
+    ] as const) {
+      views.upsert({
+        id: 'model',
+        kind,
+        name,
+        position: { x: 3, y: 0, z: 4 },
+        rotationY: 0,
+        refId: null,
+        characterId: null,
+        dead: false,
+      });
+      expect(scene.meshes).toHaveLength(1);
+      expect(views.entityIdOfMesh(scene.meshes[0]!)).toBe('model');
+      expect(scene.meshes[0]!.getTotalVertices()).toBeGreaterThan(50);
+      views.remove('model');
+      expect(scene.meshes).toHaveLength(0);
+      expect(scene.materials).toHaveLength(1);
+    }
+  } finally {
+    scene.dispose();
+    engine.dispose();
+  }
+});

@@ -2,7 +2,7 @@ import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
-import { PLAYER_COLLISION_RADIUS } from '@mmo/game-data';
+import { travelPace, PLAYER_COLLISION_RADIUS } from '@mmo/game-data';
 import type { CollisionWorld } from '@mmo/game-data';
 import type { Vec3 } from '@mmo/schemas';
 import type { AnalogInput } from './analog-input';
@@ -112,7 +112,7 @@ export class PlayerController {
     this.lastSent = { x: pos.x, z: pos.z, r: rotationY };
   }
 
-  update(dt: number): void {
+  update(dt: number, overland: boolean, inCombat: boolean): void {
     const oldX = this.mesh.position.x;
     const oldZ = this.mesh.position.z;
     if (
@@ -146,7 +146,7 @@ export class PlayerController {
       const right = Vector3.Cross(Vector3.Up(), forward).normalize();
       const dir = forward.scale(fz).add(right.scale(fx)).normalize();
       // Clamp the frame step so a long frame (tab switch) cannot tunnel or trip the speed check.
-      const step = this.speed * throttle * Math.min(dt, 0.1);
+      const step = travelPace(this.speed, overland, inCombat) * throttle * Math.min(dt, 0.15);
       const from = { x: this.mesh.position.x, z: this.mesh.position.z };
       const to = this.collision.slide(
         from,
@@ -168,14 +168,14 @@ export class PlayerController {
     this.camera.target.copyFrom(this.mesh.position);
 
     // Send intent at most 10 times per second, only when something changed.
-    this.sinceSend += dt;
+    this.sinceSend = Math.min(0.15, this.sinceSend + dt);
     const p = this.mesh.position;
     const changed =
       p.x !== this.lastSent.x ||
       p.z !== this.lastSent.z ||
       this.mesh.rotation.y !== this.lastSent.r;
     if (changed && this.sinceSend >= 0.1) {
-      this.sinceSend = 0;
+      this.sinceSend %= 0.1;
       this.lastSent = { x: p.x, z: p.z, r: this.mesh.rotation.y };
       this.sendMove({ x: p.x, y: 0, z: p.z }, this.mesh.rotation.y);
     }

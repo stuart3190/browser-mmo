@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useGame } from './context';
+import { resourcePoints } from '@mmo/game-data';
+import './combat-resource.css';
 
 const pct = (v: number, max: number) => (max > 0 ? Math.max(0, Math.min(100, (v / max) * 100)) : 0);
 
@@ -34,6 +36,42 @@ function Bar({
   );
 }
 
+/** Local animation of server-provided deadlines. No gameplay state changes here. */
+function ResourceBar() {
+  const { state, gameData } = useGame();
+  const pool = state.resource;
+  const [now, setNow] = useState(Date.now());
+  const fullAt = pool?.fullAtLocal ?? 0;
+  useEffect(() => {
+    setNow(Date.now());
+    if (fullAt <= Date.now()) return;
+    const timer = setInterval(() => {
+      const tick = Date.now();
+      setNow(tick);
+      if (tick >= fullAt) clearInterval(timer);
+    }, 200);
+    return () => clearInterval(timer);
+  }, [fullAt]);
+  if (!pool) return null;
+  const resource = gameData.characterClass(state.character.classId).resource;
+  const value = resourcePoints(pool.maximum, fullAt, now);
+  return (
+    <div
+      className={`bar bar-resource pool-${resource}`}
+      data-testid="player-resource"
+      role="progressbar"
+      aria-label={resource}
+      aria-valuenow={value}
+      aria-valuemax={pool.maximum}
+    >
+      <div className="bar-fill" style={{ width: `${pct(value, pool.maximum)}%` }} />
+      <span className="bar-text">
+        {resource} {value} / {pool.maximum}
+      </span>
+    </div>
+  );
+}
+
 /** Own frame: name, level, health, XP. Replaces the old status panel. */
 export function PlayerFrame() {
   const { state, gameData } = useGame();
@@ -49,6 +87,7 @@ export function PlayerFrame() {
         {v?.dead && <span className="tag dead-tag">Dead</span>}
       </div>
       {v && <Bar value={v.health} max={v.maxHealth} kind="hp" testId="player-hp" />}
+      <ResourceBar />
       {prog && (
         <Bar value={prog.xp} max={Math.max(1, prog.xpToNext)} kind="xp" testId="player-xp" />
       )}

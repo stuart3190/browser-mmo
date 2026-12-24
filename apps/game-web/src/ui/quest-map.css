@@ -1,0 +1,33 @@
+.window-quests .tabs {
+  flex-wrap: wrap;
+}
+.window-quests .tab {
+  flex: 1;
+  padding-inline: 5px;
+}
+.quest-map details {
+  border-left: 2px solid var(--border);
+  padding-left: 10px;
+}
+.quest-map summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding: 10px 2px;
+}
+.quest-map ol,
+.quest-map ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.quest-map li {
+  margin-bottom: 10px;
+  line-height: 1.45;
+}
+.quest-map button {
+  margin-top: 4px;
+}
+.quest-branch {
+  margin: 6px 0 12px 10px;
+  padding-left: 10px;
+  border-left: 1px dashed var(--accent);
+}

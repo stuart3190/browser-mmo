@@ -112,14 +112,19 @@ export function Minimap() {
         ctx.arc(sx(m.x), sy(m.z), m.kind === 'enemy' ? 3 : 2.5, 0, Math.PI * 2);
         ctx.fill();
       }
-      const place = worldDestination(gameData.raw.worldCatalog, state.worldDestinationId, zoneId);
+      const place = worldDestination(
+        gameData.raw.worldCatalog,
+        state.worldDestinationId,
+        zoneId,
+        me,
+      );
       const destination = place
         ? {
             questName: place.destination.name,
             label:
               place.location.id === place.destination.id
                 ? `Go to ${place.location.name}`
-                : `Travel via ${place.location.name}`,
+                : `Travel to ${place.passage?.to.name}`,
             zoneId: place.location.zoneId,
             position: place.location.position,
           }

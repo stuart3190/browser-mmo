@@ -1,3 +1,4 @@
+import { lootModel } from './loot-model';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
@@ -7,8 +8,52 @@ import { Matrix } from '@babylonjs/core/Maths/math.vector';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { Scene } from '@babylonjs/core/scene';
 import type { WorldEntity } from '@mmo/schemas';
-import { ActorModel } from './actor-model';
+import { ActorModel, classCostume, type Appearance, type Costume } from './actor-model';
 import { getGameData } from '@mmo/game-data';
+
+/** Select rig, silhouette and palette from the authored creature or NPC role. */
+function appearance(e: WorldEntity): Appearance {
+  if (e.kind === 'player') return { kind: 'hero', costume: classCostume(e.refId) };
+  if (e.kind === 'npc') {
+    const role = e.refId?.split('.').at(-1) ?? '';
+    const costume: Costume = /elder|keeper_rill|faction/.test(role)
+      ? 'elder'
+      : /merchant|innkeeper/.test(role)
+        ? 'merchant'
+        : /guard/.test(role)
+          ? 'guard'
+          : /survey|profession/.test(role)
+            ? 'survey'
+            : 'villager';
+    return { kind: 'hero', costume };
+  }
+  const id = e.refId ?? '';
+  if (id === 'enemy.greenvale.last_door_sentinel')
+    return { kind: 'hero', costume: 'sentinel', scale: 1.35 };
+  if (id === 'enemy.greenvale.brackenmaw') return { kind: 'wolf', theme: 'bracken', scale: 1.45 };
+  if (id === 'enemy.greenvale.hollow_lantern') return { kind: 'lantern', theme: 'veil' };
+  if (id === 'enemy.greenvale.siltbound_warden') return { kind: 'warden' };
+  const def = getGameData().enemies.get(id);
+  const name = def?.name ?? e.name;
+  const bell = id.startsWith('enemy.bell.');
+  const scale = bell ? 1.28 : /Veteran/.test(name) ? 1.13 : 1;
+  if (/Bell Ox|Bristleback/.test(name)) return { kind: 'boar', scale };
+  if (/Hart/.test(name)) return { kind: 'hart', scale };
+  if (/Scorpion|Widow/.test(name)) return { kind: 'scorpion', scale };
+  if (/Lurker/.test(name)) return { kind: 'lurker', scale };
+  if (/Sandstrider/.test(name)) return { kind: 'strider', scale };
+  if (/Frostfang/.test(name)) return { kind: 'wolf', theme: 'frost', scale };
+  if (def?.modelId === 'greybox:humanoid') return { kind: 'hero', costume: 'outlaw', scale };
+  if (def?.modelId === 'greybox:elemental')
+    return {
+      kind: 'lantern',
+      theme: /Cinder|Ash/.test(name) ? 'ember' : bell ? 'gold' : 'veil',
+      scale,
+    };
+  if (def?.modelId === 'greybox:construct')
+    return { kind: 'warden', theme: bell ? 'gold' : 'stone', scale };
+  return { kind: 'wolf', theme: bell ? 'bracken' : 'grey', scale };
+}
 
 interface View {
   entity: WorldEntity;
@@ -18,7 +63,7 @@ interface View {
 }
 
 /**
- * Renders replicated entities with placeholder geometry and smooths remote movement by
+ * Renders replicated entities with animated rigs and smooths remote movement by
  * interpolating toward the latest server position.
  */
 export class EntityViews {
@@ -209,12 +254,11 @@ export class EntityViews {
     if (!v) return;
     v.entity = { ...v.entity, dead };
     v.mesh.rotation.z = dead ? Math.PI / 2 : 0;
-    this.actors.get(entityId)?.setDead(dead);
-    if (this.actors.has(entityId))
-      v.target.y = dead ? 0.25 : v.entity.kind === 'enemy' ? 0.65 : 1.05;
-    const mat = v.mesh.material as StandardMaterial | null;
-    if (mat && v.entity.kind === 'enemy')
-      mat.diffuseColor = dead ? new Color3(0.25, 0.25, 0.25) : new Color3(0.55, 0.55, 0.6);
+    const actor = this.actors.get(entityId);
+    if (actor) {
+      actor.setDead(dead);
+      v.target.y = dead ? 0.25 : actor.standingY;
+    }
   }
 
   /** Selection ring under the current target. */
@@ -273,75 +317,14 @@ export class EntityViews {
 
   private createMesh(e: WorldEntity): Mesh {
     if (e.kind === 'player' || e.kind === 'npc' || e.kind === 'enemy') {
-      const actor = new ActorModel(
-        this.scene,
-        e.id,
-        e.refId === 'enemy.greenvale.last_door_sentinel'
-          ? 'hero'
-          : e.refId === 'enemy.greenvale.siltbound_warden'
-            ? 'warden'
-            : e.refId === 'enemy.greenvale.hollow_lantern'
-              ? 'lantern'
-              : e.kind === 'enemy'
-                ? ((
-                    {
-                      'greybox:humanoid': 'hero',
-                      'greybox:construct': 'warden',
-                      'greybox:elemental': 'lantern',
-                    } as const
-                  )[getGameData().enemies.get(e.refId ?? '')?.modelId as 'greybox:humanoid'] ??
-                  'wolf')
-                : 'hero',
-        e.kind === 'npc' ? '#94744c' : '#526b98',
-      );
-      if (e.refId === 'enemy.greenvale.last_door_sentinel') {
-        actor.mesh.scaling.setAll(1.35);
-        (actor.mesh.material as StandardMaterial).diffuseColor = Color3.FromHexString('#a38d56');
-      }
-      if (e.refId === 'enemy.greenvale.brackenmaw') {
-        actor.mesh.scaling.setAll(1.45);
-        const mat = actor.mesh.material as StandardMaterial;
-        mat.diffuseColor = Color3.FromHexString('#554537');
-      }
+      const actor = new ActorModel(this.scene, e.id, appearance(e));
       this.actors.set(e.id, actor);
       return actor.mesh;
     }
     const mat = new StandardMaterial(`mat_${e.id}`, this.scene);
     let mesh: Mesh;
     if (e.kind === 'pickup' || e.kind === 'resource_node') {
-      mesh = MeshBuilder.CreateIcoSphere(e.id, { radius: 0.35, subdivisions: 1 }, this.scene);
-      if (e.name.includes('Sword')) {
-        const blade = MeshBuilder.CreateBox(
-          `${e.id}_blade`,
-          { width: 0.12, height: 1.3, depth: 0.08 },
-          this.scene,
-        );
-        blade.parent = mesh;
-        blade.position.y = 0.65;
-        const guard = MeshBuilder.CreateBox(
-          `${e.id}_guard`,
-          { width: 0.55, height: 0.1, depth: 0.12 },
-          this.scene,
-        );
-        guard.parent = mesh;
-        guard.position.y = 0.2;
-        blade.material = guard.material = mat;
-      }
-      mesh.position.y = 0.6;
-      mat.diffuseColor = new Color3(0.95, 0.5, 0.1);
-      mat.emissiveColor = new Color3(0.4, 0.2, 0.0);
-      if (e.kind === 'resource_node') {
-        mesh.scaling.set(2, 0.6, 2);
-        if (e.refId?.includes('iron_shard')) {
-          mesh.scaling.set(1.6, 1.8, 1.6);
-        }
-        mat.diffuseColor = e.refId?.includes('iron_shard')
-          ? new Color3(0.55, 0.6, 0.68)
-          : e.refId?.includes('hardwood')
-            ? new Color3(0.5, 0.3, 0.12)
-            : new Color3(0.3, 0.75, 0.35);
-        mat.emissiveColor = new Color3(0.05, 0.15, 0.04);
-      }
+      mesh = lootModel(this.scene, e, mat);
     } else {
       mesh = MeshBuilder.CreateSphere(e.id, { diameter: 1 }, this.scene);
       mesh.position.y = 0.5;

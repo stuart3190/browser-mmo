@@ -42,3 +42,50 @@ export function chunksInRadius(zone: WorldZone, center: ChunkCoord, radius: numb
 export function distance2D(a: Pick<Vec3, 'x' | 'z'>, b: Pick<Vec3, 'x' | 'z'>): number {
   return Math.hypot(a.x - b.x, a.z - b.z);
 }
+
+/** Keep precision in towns and instances. On the continental maps outside combat,
+ * use the same travelling pace for server distance credit and client prediction. */
+export function travelPace(base: number, overland: boolean, inCombat: boolean): number {
+  return overland && !inCombat ? base * 1.5 : base;
+}
+
+/** Synchronized to the server's time. Weather never disables travel or blocks a quest. */
+export const BELL_WINDOW_MS = 20 * 60_000;
+const dayMs = 3 * BELL_WINDOW_MS;
+function offsetFor(region: string) {
+  let n = 0;
+  for (const c of region) n = (Math.imul(31, n) + c.charCodeAt(0)) >>> 0;
+  return n;
+}
+export function worldConditions(zoneId: string, now: number) {
+  const hours = 24 * ((now % dayMs) / dayMs);
+  const daylight = (1 - Math.cos((Math.PI * hours) / 12)) * 0.5;
+  const window = Math.floor(now / (BELL_WINDOW_MS / 2));
+  const roll = (offsetFor(zoneId) + window * 3 + Math.floor(window / 6)) % 7;
+  const weather = zoneId.includes('vault')
+    ? 'Still'
+    : roll < 2
+      ? zoneId.includes('frostmere')
+        ? 'Snow'
+        : zoneId.includes('cinderwake')
+          ? 'Ash'
+          : zoneId.includes('duneshara')
+            ? 'Dust'
+            : 'Rain'
+      : roll === 3
+        ? 'Mist'
+        : 'Clear';
+  return {
+    daylight,
+    weather,
+    period: hours < 5 || hours >= 20 ? 'Night' : hours < 8 ? 'Dawn' : hours >= 17 ? 'Dusk' : 'Day',
+  };
+}
+
+/** A rotating bonus, computed from the committed death time even during crash recovery. */
+export function bellsRinging(enemyId: string, now: number) {
+  return (
+    enemyId.startsWith('enemy.bell.') &&
+    (offsetFor(enemyId) + Math.floor(now / BELL_WINDOW_MS)) % 4 === 0
+  );
+}

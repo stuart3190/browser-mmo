@@ -16,6 +16,7 @@ export const CHANGE_CHANNEL = 'mmo_changes';
 export const ChangeEventSchema = z.discriminatedUnion('k', [
   z.object({ k: z.literal('item'), i: z.uuid(), a: z.uuid(), pa: z.uuid().nullable() }),
   z.object({ k: z.literal('wallet'), a: z.uuid() }),
+  z.object({ k: z.literal('social'), a: z.uuid(), c: z.uuid().nullable() }),
 ]);
 export type ChangeEvent = z.infer<typeof ChangeEventSchema>;
 

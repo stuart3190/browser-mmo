@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ContentPackSchema } from '@mmo/schemas';
 import { compileContentCatalog, type ContentManifest } from './content-loader';
-import {
-  legacyContentManifest as contentManifest,
-  contentPacks,
-  getGameData,
-  GameData,
-} from './index';
+import { contentPacks, getGameData, GameData } from './index';
+
+import { starterManifest as contentManifest } from './starter-testing';
 
 const fixture = () => ({
   manifest: structuredClone(contentManifest),

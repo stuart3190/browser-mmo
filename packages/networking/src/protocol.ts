@@ -76,7 +76,7 @@ export const PickupRequestMsg = clientMsg(
 
 export const ChatSendMsg = clientMsg(
   'chat.send',
-  z.object({ channel: z.enum(['say', 'zone']), text: ChatMessageTextSchema }),
+  z.object({ channel: z.enum(['say', 'zone', 'party']), text: ChatMessageTextSchema }),
 );
 
 export const PingMsg = clientMsg('ping', z.object({ clientTime: z.number() }));
@@ -112,6 +112,15 @@ export const NpcSellMsg = clientMsg(
     requestId: UuidSchema,
   }),
 );
+export const NpcRepairMsg = clientMsg(
+  'npc.repair',
+  z.object({
+    entityId: EntityIdSchema,
+    itemId: UuidSchema,
+    expectedVersion: z.number().int().nonnegative(),
+    requestId: UuidSchema,
+  }),
+);
 export const NpcServiceMsg = clientMsg(
   'npc.service',
   z.object({ entityId: EntityIdSchema, offerId: ContentIdSchema, requestId: UuidSchema }),
@@ -122,6 +131,11 @@ export const NpcInteractMsg = clientMsg('npc.interact', z.object({ entityId: Ent
 export const QuestAcceptMsg = clientMsg(
   'quest.accept',
   z.object({ entityId: EntityIdSchema, questId: ContentIdSchema }),
+);
+
+export const QuestAbandonMsg = clientMsg(
+  'quest.abandon',
+  z.strictObject({ questId: ContentIdSchema, acceptedAt: z.iso.datetime() }),
 );
 
 /** Turn a quest in at the NPC entity the player is standing next to. */
@@ -136,6 +150,13 @@ export const QuestTurnInMsg = clientMsg(
  */
 export const AbilityUseMsg = clientMsg('ability.use', z.object({ abilityId: ContentIdSchema }));
 
+export const SpecialiseMsg = clientMsg(
+  'character.specialise',
+  z.strictObject({
+    specialisationId: ContentIdSchema,
+    expectedId: ContentIdSchema.nullable(),
+  }),
+);
 export const PartyInviteMsg = clientMsg('party.invite', z.object({ characterId: UuidSchema }));
 export const PartyRespondMsg = clientMsg(
   'party.respond',
@@ -164,11 +185,14 @@ export const ClientMessageSchema = z.discriminatedUnion('t', [
   PartyLeaveMsg,
   PartyDisbandMsg,
   AbilityUseMsg,
+  SpecialiseMsg,
   NpcInteractMsg,
   NpcServiceMsg,
   NpcSellMsg,
+  NpcRepairMsg,
   WorldTravelMsg,
   QuestAcceptMsg,
+  QuestAbandonMsg,
   QuestTurnInMsg,
   AuthHelloMsg,
   MoveInputMsg,
@@ -284,6 +308,12 @@ export const WalletUpdatedMsg = serverMsg(
   z.object({ balances: z.array(CurrencyBalanceSchema) }),
 );
 
+// A hint only. The client fetches messages via the authenticated social endpoint.
+export const SocialChangeMsg = serverMsg(
+  'social.changed',
+  z.object({ resync: z.literal(true).optional() }),
+);
+
 export const ChatMessageMsg = serverMsg(
   'chat.message',
   z.object({
@@ -378,6 +408,7 @@ export const AbilityStateMsg = serverMsg(
       }),
     ),
     globalReadyAt: z.number(),
+    resource: z.object({ maximum: z.number().int().positive(), fullAt: z.number() }).optional(),
     serverTime: z.number(),
     /** Abilities that just became available (level-up). */
     newlyUnlocked: z.array(ContentIdSchema),
@@ -388,6 +419,13 @@ export const AbilityStateMsg = serverMsg(
 export const EntityHealthMsg = serverMsg(
   'entity.health',
   z.object({
+    heal: z
+      .object({
+        sourceId: EntityIdSchema,
+        abilityId: ContentIdSchema,
+        amount: z.number().int().positive(),
+      })
+      .optional(),
     entityId: EntityIdSchema,
     health: z.number().int().nonnegative(),
     maxHealth: z.number().int().positive(),
@@ -479,7 +517,14 @@ export const QuestLogMsg = serverMsg(
     quests: z.array(QuestViewSchema),
     events: z.array(
       z.object({
-        kind: z.enum(['accepted', 'progress', 'objective_complete', 'ready', 'completed']),
+        kind: z.enum([
+          'accepted',
+          'abandoned',
+          'progress',
+          'objective_complete',
+          'ready',
+          'completed',
+        ]),
         questId: ContentIdSchema,
         objectiveId: z.string().nullable(),
       }),
@@ -551,6 +596,7 @@ export const ServerMessageSchema = z.discriminatedUnion('t', [
   CharacterStatsMsg,
   WalletUpdatedMsg,
   ChatMessageMsg,
+  SocialChangeMsg,
   PartyUpdateMsg,
   TradeUpdateMsg,
   PongMsg,

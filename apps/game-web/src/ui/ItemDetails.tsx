@@ -93,6 +93,31 @@ export function ItemDetails() {
         {inBag && !bankOpen && canVault && (
           <span className="muted small">Open the bank (V) to store items.</span>
         )}
+        <button
+          disabled={busy}
+          aria-pressed={item.instance.flags.locked}
+          onClick={() => void actions.flag(item, { locked: !item.instance.flags.locked })}
+        >
+          {item.instance.flags.locked ? 'Unlock' : 'Lock'}
+        </button>
+        <button
+          disabled={busy}
+          aria-pressed={item.instance.flags.favourite}
+          onClick={() =>
+            void actions.flag(item, { favourite: !item.instance.flags.favourite, junk: false })
+          }
+        >
+          {item.instance.flags.favourite ? 'Unfavourite' : 'Favourite'}
+        </button>
+        <button
+          disabled={busy}
+          aria-pressed={item.instance.flags.junk}
+          onClick={() =>
+            void actions.flag(item, { junk: !item.instance.flags.junk, favourite: false })
+          }
+        >
+          {item.instance.flags.junk ? 'Keep' : 'Mark junk'}
+        </button>
         <button className="secondary" onClick={close} data-action="close">
           Close
         </button>

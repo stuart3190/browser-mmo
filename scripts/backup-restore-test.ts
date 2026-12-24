@@ -54,9 +54,36 @@ try {
     const journal = JSON.parse(await readFile(journalPath, 'utf8')) as {
       entries: { tag: string }[];
     };
-    journal.entries = journal.entries.filter((e) => e.tag !== '0006_sudden_killraven');
-    await writeFile(journalPath, JSON.stringify(journal));
-    await runMigrations(source.db, previous);
+    // A migration history must be a prefix. Removing only 0006 left 0008+
+    // attempting to update a table that could not exist.
+    const through = async (tag: string) => {
+      const end = journal.entries.findIndex((e) => e.tag === tag);
+      if (end < 0) throw Error('Missing historical migration ' + tag);
+      await writeFile(
+        journalPath,
+        JSON.stringify({ ...journal, entries: journal.entries.slice(0, end + 1) }),
+      );
+      await runMigrations(source.db, previous);
+    };
+    const counts = async () =>
+      (
+        await source.pool.query(
+          'select (select count(*) from accounts)::int accounts,(select count(*) from characters)::int characters,(select count(*) from item_instances)::int items,(select count(*) from currency_ledger)::int ledger,(select count(*) from kill_rewards)::int rewards,(select count(*) from character_quests)::int quests',
+        )
+      ).rows[0];
+    const upgrade = async (tag: string, tables: string[]) => {
+      const before = await counts();
+      if (tag === 'current') await runMigrations(source.db);
+      else await through(tag);
+      const after = await counts();
+      if (JSON.stringify(before) !== JSON.stringify(after))
+        throw Error('Populated migration changed counts at ' + tag);
+      for (const name of tables)
+        if (!(await source.pool.query('select to_regclass($1) name', [name])).rows[0].name)
+          throw Error('Missing table ' + name);
+      console.log(JSON.stringify({ populatedMigration: tag, before, after }));
+    };
+    await through('0005_ability_cooldowns');
     await syncItemTemplates(source.db, getGameData());
     const ctx = createDomainContext({ db: source.db, gameData: getGameData() });
     const accountId = await provisionPasswordAccount(
@@ -65,6 +92,20 @@ try {
       'disposable restore proof password',
     );
     await new SessionService(1).create(ctx, accountId, 'game_web');
+    // Use the pre-instance column set for the old save, then exercise today's creation path
+    // once instance_id exists. The same account, session and character survive both upgrades.
+    const oldId = crypto.randomUUID();
+    await source.pool.query(
+      "insert into characters(id,account_id,name,class_id,zone_id) values ($1,$2,'Oldproof','class.warrior','zone.greenvale.meadows')",
+      [oldId, accountId],
+    );
+    await upgrade('0006_sudden_killraven', ['zone_checkpoints']);
+    await upgrade('0021_brave_husk', ['craft_jobs']);
+    const preserved = await source.pool.query(
+      'select name from characters where id=$1 and account_id=$2',
+      [oldId, accountId],
+    );
+    if (preserved.rows[0]?.name !== 'Oldproof') throw Error('Historical character missing');
     const c = await createCharacter(ctx, {
       accountId,
       name: 'Restoreproof',
@@ -111,6 +152,7 @@ try {
     });
     const reward = await processKillEvent(ctx, killId);
     if (reward.status !== 'rewarded') throw new Error('Restore fixture reward failed');
+    await upgrade('current', ['social_blocks']);
     await createListing(ctx, {
       actor: { accountId, characterId: c.id },
       itemInstanceId: item.instance.id,
@@ -145,24 +187,6 @@ try {
       listingId: listing.id,
       expectedPrice: 100,
     });
-    const before = await source.pool.query(
-      'select (select count(*) from accounts)::int accounts, (select count(*) from item_instances)::int items, (select count(*) from currency_ledger)::int ledger, (select count(*) from kill_rewards)::int rewards',
-    );
-    await runMigrations(source.db);
-    const after = await source.pool.query(
-      'select (select count(*) from accounts)::int accounts, (select count(*) from item_instances)::int items, (select count(*) from currency_ledger)::int ledger, (select count(*) from kill_rewards)::int rewards',
-    );
-    if (JSON.stringify(before.rows) !== JSON.stringify(after.rows))
-      throw new Error('Populated migration changed durable counts');
-    if (!(await source.pool.query("select to_regclass('zone_checkpoints') name")).rows[0].name)
-      throw new Error('Final migration missing');
-    console.log(
-      JSON.stringify({
-        populatedMigration: '0005 -> 0006',
-        before: before.rows[0],
-        after: after.rows[0],
-      }),
-    );
   } finally {
     await source.close();
   }

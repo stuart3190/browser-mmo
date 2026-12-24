@@ -107,7 +107,7 @@ WASD to the sword → E → `inventory.updated` → HUD shows the item → row v
 - [x] Basic world renders
   - Verified 2026-10-03 · Claude Opus 5.5 · Browser E2E screenshots: 4 chunk grounds + placeholder props · 0f0a413
 - [ ] Camera controls
-  - Orbit camera (drag rotate, wheel/pinch zoom, follows player). Touch drag-rotate verified in World E2E (yaw changes while moving); mouse drag and zoom still not exercised by any automated check.
+  - Mouse and touch orbit were exercised. Wheel input is covered by the earlier vertical slice. Zoom distance and physical pinch behaviour still need dedicated acceptance tests.
 - [x] Character renders
   - Verified 2026-10-03 · Claude Opus 5.5 · Placeholder capsule visible in Browser E2E screenshots · 0f0a413
 - [x] Movement
@@ -211,8 +211,9 @@ WASD to the sword → E → `inventory.updated` → HUD shows the item → row v
   - Verified 2026-10-04 · Claude Opus 5.5 · class set at creation (only `playable` classes), drives profile + bar, never client-supplied during play (domain + realtime tests, Ability E2E DB check) · 3c2ddca
 - [x] Ability bar UI (desktop + touch)
   - Verified 2026-10-04 · Claude Opus 5.5 · keys 1–3/click, locked state, cooldown countdown; touch buttons usable while moving (pointerdown) (Ability E2E) · 9ea8315
-- [ ] Ranger / Cleric, specialisations, talents
-  - Placeholder data only; not creatable.
+- [x] Ranger, Cleric and level 10 specialisations
+  - Verified 2026-12-24 · Codex · See Bell Roads evidence. Four playable classes and 13 passive paths.
+- [ ] Talent trees and additional specialisation skills
 
 # Combat
 
@@ -235,12 +236,11 @@ WASD to the sword → E → `inventory.updated` → HUD shows the item → row v
   - Verified 2026-10-04 · Claude Opus 5.5 · attacks and idle aggro need LOS through `CollisionWorld`; trees/rocks/buildings block, fences don't (world-population tests: wall blocks swings) · 6db82ba
 - [x] Enemy pathfinding / steering
   - Verified 2026-10-04 · Claude Opus 5.5 · straight-line when clear, else cached A* on a 1 m NavGrid; leash, stuck detection, give-up on unreachable, return home (navigation + world-population tests: around a fence, unreachable enclosure, leash) · 6db82ba
-- [ ] Ranged combat
-  - Bows/crossbows exist as items; only melee auto-attack is implemented.
-- [ ] Magic combat
-- [ ] Healing
-- [ ] Resources (mana, rage)
-  - Deliberately not built: cooldowns pace combat (ADR 0019).
+- [x] Ranged combat
+- [x] Magic combat
+- [x] Healing
+- [x] Resources
+  - Verified 2026-12-24 · Codex · Server simulation, ability and two-browser combat tests below.
 
 # Items
 
@@ -256,8 +256,9 @@ WASD to the sword → E → `inventory.updated` → HUD shows the item → row v
   - Verified 2026-10-03 · Claude Opus 5.5 · rolled per instance within template ranges × rarity (unit tests) · 8454ea0
 - [x] Modifiers
   - Verified 2026-10-03 · Claude Opus 5.5 · rolled from data pool by rarity (unit tests) · 8454ea0
-- [ ] Durability
-  - Stored on instances (current/max); nothing reduces or repairs it yet.
+- [x] Durability
+  - Verified 2026-12-24 · Codex · condition tests exercise wear, breakage and vendor repairs.
+
 - [x] Binding
   - Verified 2026-10-03 · Claude Opus 5.5 · on_pickup and on_equip binding + account-vault restriction tested; account binding untested · 8454ea0
 - [x] Provenance/history
@@ -302,10 +303,9 @@ WASD to the sword → E → `inventory.updated` → HUD shows the item → row v
     and actual touch material-pouch/search/reset checks at 390×844 and 844×390. Same commit as above.
 - [x] Locking
   - Verified 2026-10-03 · Claude Opus 5.5 · locked flag blocks marketplace listing (test) · 8454ea0
-- [ ] Favourites
-  - Flag stored and settable via API; no test, no UI.
-- [ ] Junk marking
-  - Flag stored and settable via API; no test, no UI.
+- [x] Favourites
+- [x] Junk marking
+  - Verified 2026-12-24 · Codex · trading.cjs marks and clears both flags on a real sword.
 
 # Storage
 
@@ -327,11 +327,11 @@ WASD to the sword → E → `inventory.updated` → HUD shows the item → row v
 
 # Trading
 
-- [ ] Player trade
-  - Model only (Trade schema, trade_escrow location).
-- [ ] Trade validation
-- [ ] Atomic exchange
-- [ ] Exploit protection
+- [x] Player trade via named offers for copper
+- [x] Trade validation and atomic exchange
+- [x] Escrow, recipient and double-sale protection
+  - Verified 2026-12-24 · Codex · condition, marketplace and two-browser trading checks below.
+- [ ] Simultaneous item-for-item swaps
 
 # Marketplace
 
@@ -373,8 +373,11 @@ WASD to the sword → E → `inventory.updated` → HUD shows the item → row v
 - [x] Shared-world Broken Vault entry and catalog encounter foundation
   - Verified 2026-10-05 · Codex · validated placed stonekin, atlas entry and personal exploration; latest Current Work.
 - [x] Private Broken Vault instance framework (2026-10-09 qualification below)
-- [ ] Remaining catalog dungeon entrances
-- [ ] Dynamic events
+- [x] Shared ruin entrances and guardian placements across all 23 onward regions
+  - Verified 2026-12-24 · Codex · Bell Roads map, reachability and save upgrade checks.
+- [ ] Additional private dungeon interiors
+- [x] Rotating guardian events
+  - Verified 2026-12-24 · Codex · sky window tests and World event panel.
 
 # Quests
 
@@ -406,14 +409,15 @@ WASD to the sword → E → `inventory.updated` → HUD shows the item → row v
     Commit: eb7c8a1a0968d5e077cd84f4729f27c3c513f52f.
 - [x] Explicit daily contracts with transactional reacceptance and cycle-specific rewards
   - Verified 2026-10-05 · Codex · Greenvale contract domain/realtime tests; see latest Current Work.
-- [ ] Quest abandonment and branching quest-map UI
+- [x] Quest abandonment and regional quest map
+  - Verified 2026-12-24 · Codex · domain, realtime, quest graph and server-rendered map tests.
 
 # Dungeons
 
-- [ ] Dungeon architecture
-  - Placeholder schema only.
-- [ ] Instance architecture
-- [ ] Boss encounters
+- [x] Dungeon architecture and private instances
+  - See verified 2026-10-09 Greenvale private runs and regression suites.
+- [x] Boss encounters
+  - See Broken Vault, Stillwater Steps and 2026-12-24 Bell Roads evidence.
 
 # Crafting / Gathering
 
@@ -429,21 +433,22 @@ WASD to the sword → E → `inventory.updated` → HUD shows the item → row v
   - Verified 2026-10-05 · Codex · atomic NPC exchanges, rollback/receipt/provenance tests.
 - [x] Tools and profession progression — verified Greenvale systems below (2026-10-09)
 - [x] Durable single-job crafting, ranks and real consumable effects — verified Greenvale systems below
-- [ ] Multiple queued craft jobs per character (current bound is one active paid job)
+- [x] Three sequential paid crafting jobs per character
+  - Verified 2026-12-24 · Codex · greenvale-systems concurrency test and job collection checks.
 
 # Social
 
-- [ ] Friends
+- [x] Friends and account-level blocking
 - [x] Zone-local parties and shared hunts
   - Verified 2026-10-04 · Codex · world/domain/gateway regressions and two-client browser hunt:
     invitations, roles, reconnect/recovery, shared XP/quest kills, one rotating loot allocation;
     touch accept/leave/disband and reachable panel controls. See Current Work and `gameplay/parties.md`.
     Commit: `2f3aaeab5169d628c750bcf00a1b101e46364a84`.
-- [ ] Guilds
-- [ ] Direct messages
-- [ ] Group chat
-- [ ] Guild chat
-  - Social schemas are placeholders only.
+- [x] Guilds, invitations and leadership
+- [x] Direct messages
+- [x] Nearby, zone and party chat
+- [x] Guild chat
+  - Verified 2026-12-24 · Codex · 10 social browser assertions, plus domain and realtime suites.
 
 # Mobile Companion App
 
@@ -485,8 +490,9 @@ WASD to the sword → E → `inventory.updated` → HUD shows the item → row v
   - Verified 2026-10-03 · Claude Opus 5.5 · constraints + concurrency tests · 8454ea0
 - [x] Currency protection
   - Verified 2026-10-03 · Claude Opus 5.5 · CHECK >= 0, locked adjustments, ledger (tests) · 8454ea0
-- [ ] Trade protection
-  - Trading not implemented.
+- [x] Trade protection for named escrow sales
+  - Verified 2026-12-24 · Codex · one sale, recipient-only purchase and ownership checks.
+
 - [x] Marketplace race-condition protection
   - Verified 2026-10-03 · Claude Opus 5.5 · concurrent buyer test · 8454ea0
 - [x] WebSocket validation
@@ -826,6 +832,18 @@ systems added; external follow-ups remain separate from development and merge ga
 
 ## Known Issues
 
+### Bell Roads follow-ups, 2026-12-24
+
+- The shared ruins are outdoor encounters. Only the Broken Vault has a private instance.
+- Character models and scenery are stylised original geometry. Some dungeon walls, markers,
+  coastlines and distant terrain still use simple geometry. Weather does not simulate flooding,
+  snow accumulation, lightning damage or survival restrictions.
+- The quest compass gives a bearing. Off-road obstacles require manual steering.
+- The campaign leads to level 50 of 60. No content beyond that point is claimed here.
+- Economy offers support one stack for copper. Guild storage, barter, housing, companion app,
+  player-versus-player combat and further optional systems remain outside this release.
+- No full campaign walk-through on physical hardware, full class balance or capacity certification.
+
 ### External follow-ups (not development or merge gates)
 
 1. **Hosted CI visibility remains an external follow-up.** The actual workflow is now installed; no manual copy or credential-scope fix is required. Open the repository's Actions page and confirm the latest run is green. The available CLI credential is reported invalid and the private Actions endpoint returns HTTP 404; SSH push does not establish CI success. CI now builds with NODE_ENV=production and rejects development/debug artifacts.
@@ -838,9 +856,9 @@ systems added; external follow-ups remain separate from development and merge ga
 1. **WebGPU unverified.** `?renderer=webgpu` path compiles but was never run on real GPU hardware; WebGL2 is the default.
 2. **Change feed is not durable.** Reconnection and failed queries now request full reconciliation, including simulation gear; a 30 s reconciliation sweep covers otherwise missed notifications. Delivery is eventually consistent, not instantaneous. Needs a direct DB connection (not PgBouncer transaction mode).
 3. **Reconnect = full snapshot.** No session resume/replay buffer; an expired session cannot reconnect (client shows "Disconnected"; reload to log in). The game client keeps the token in memory only.
-4. **Bank opens anywhere.** No banker NPC/proximity rule yet (server would need the player's position from the realtime service).
+4. **Bank opens anywhere.** Town bankers also open the vault. The global bank menu still has no proximity rule.
 5. **No drag-and-drop, split-stack or loadout UI.** Sorting/name/rarity filtering is now implemented; mutations use the details sheet. Icons are text placeholders.
-6. **Client bundle remains substantial.** Current measured main chunk 456.56 kB raw / 140.32 kB gzip; Babylon 1,952.23 kB raw / 461.57 kB gzip. See the sustained browser evidence; no hardware-phone performance pass is claimed.
+6. **Client bundle remains substantial.** Babylon alone exceeds 450 kB gzip. See build output for measurements by release. Hardware-phone performance remains open.
 7. **One-handed weapons always equip to the main hand.** Off-hand one-handers are possible via the API but not from the UI; dual-wield rules are undesigned.
 8. **Expired listings with a full bag** stay in escrow until the seller has space (the mailbox exists now but the marketplace does not use it yet). The expiry sweep runs in every API process (safe, wasteful with replicas).
 9. **Lock-order inversion between grant and move** (grant locks container then stack items; move locks item then containers) can deadlock under contention; PostgreSQL detects it and `inTransaction` retries, but it is not eliminated.
@@ -856,23 +874,20 @@ systems added; external follow-ups remain separate from development and merge ga
 19. **Lingering characters stay attackable for 10 s after disconnect** (intended anti-combat-logging behaviour; may need tuning). This also means a DB-side teleport of a character is ignored while it lingers.
 20. **World E2E depends on a globally installed Playwright** (`/opt/node22/...`, override with `PLAYWRIGHT_PATH`) and on dev-only debug hooks (`window.__mmo`, incl. `lookAt` used to aim the camera before the multi-touch tap). It is not part of `pnpm verify`.
 21. **Minimap:** in-map landmark text is replaced by route lines/markers and the nearest landmark caption to avoid overlapping names.
-22. **Quest scope remains bounded.** Seventeen playable definitions and one retained placeholder: original seven-story sequence, five Marches continuation quests, four side quests and one daily contract. Party-eligible kills share credit; talk, collection and exploration remain personal. No abandonment, escorts or branching engine. Compass directions are bearings, not obstacle-avoiding paths. Selling/vaulting pelts still lowers collection progress.
+22. **Quest scope.** 86 playable definitions and one retained placeholder. The map shows required chapters and optional work. No escort or mutually exclusive story branches. Kill credit follows party rules. Talk, collection and exploration are personal. Selling or vaulting pelts still lowers collection progress.
 23. **A full Recovered loot box blocks quest turn-in** (atomic failure, nothing lost) and the error does not explain how to fix it.
 24. **Dens respawn only with no player within 18 m**, so a player camping one den waits; the quest needs travelling between dens (intended anti-camping, may need tuning for the first quest's pacing).
 25. **Quest E2E uses scaffolding** (DB "travel" between village and dens after the linger window; phone run credits kills via inserted kill events) and dev-only `window.__mmo` hooks; not part of `pnpm verify`.
 26. **Dialogue panel does not close automatically when walking away** (the server re-validates range on every action).
-27. **Abilities are first pass.** Instant, single-target, hostile only; no casts, AoE, heals, buffs/debuffs, resources or talents; numbers unbalanced (a Mage out-damages a Warrior at range). Validation rejects unsupported features in data.
-28. **Ranger and Cleric characters created before this milestone** (dev data only) still load but their bars show placeholder abilities that the server refuses.
+27. **Abilities need balance work.** Targeted attacks and party healing use level gates, resource pools and cooldowns. Active specialisation skills and talent trees remain open.
+28. **Migration coverage.** Fresh Rangers and Clerics are verified. Legacy experimental characters from before those classes became playable have no separate device qualification.
 29. **Scripted hunting in the quest/ability E2Es is timing-sensitive** when dens were just cleared (respawn needs no player within 18 m); one quest E2E run timed out and passed on re-run.
 
 ## Next Recommended Task
 
-**Finish the reusable private-party Broken Vault instance slice.**
-Build admission, instance identity/ownership, lifecycle/reset, reconnect and completion reward rules
-on the validated shared-world entrance/encounter foundation. Preserve the playable Greenvale route,
-existing party/authority/persistence and world catalogs. Do not expand to another continent or mass
-produce quests. Profession tools/ranks and timed crafting remain a separate later milestone.
-See [Greenvale Complete](gameplay/greenvale-complete.md).
+Playtest the Bell Roads campaign for pacing and challenge on real Android and desktop devices.
+Prioritise late Ranger encounters, early guidance and traversal time. Test on intended hosting with
+headroom before increasing the development connection ceiling. See the latest Current Work entry.
 
 ## Mobile display follow-up — 2026-10-05
 
@@ -1281,7 +1296,7 @@ Design, scope and unfinished slices: [Greenvale Complete](gameplay/greenvale-com
       browser checks; `/release.json` and `/tmp/greenvale-public-final/proof.json` identify its SHA.
 - [x] Private dungeon admission, ownership/lifecycle/reset, reconnect and completion rewards — 2026-10-09 systems qualification below.
 - [x] Profession ranks, tools, timed crafting and consumable effects — 2026-10-09 qualification below.
-- [ ] Repair remains unsupported without authoritative wear.
+- Repair was deferred at this milestone and subsequently added in the Bell Roads update.
 
 Verified code evidence so far: 229 unit tests; 81 domain / 65 initially-passing realtime cases plus
 10 corrected/targeted realtime cases; 8 API cases; production builds and debug-hook guard. The first
@@ -1363,9 +1378,7 @@ Qualification evidence: [record](gameplay/evidence/greenvale-systems/README.md).
       Full solo/party combat was qualified in the isolated earned preview, not on the level-one
       public reserved account. Final evidence commit is redeployed and checked again; SHA-bearing
       final smoke/proof is retained at `/tmp/systems-public-final/proof.json` and public `/release.json`.
-- [ ] Durability/wear/repair. Stored durability has no authoritative combat-wear bridge or broken-gear
-      stat handling. A repair charge would be shallow and potentially race with future wear; deliberately
-      unsupported. See specification and appended architecture decision for implementation prerequisites.
+- Wear and repair were deferred in October. See the Bell Roads implementation below.
 
 Known limitations: dungeon terrain is a functional greybox; parties remain zone-local outside runs and
 must reform for a subsequent party reservation. Membership is frozen for each two-hour run. Fine tools
@@ -1373,9 +1386,57 @@ improve yield after Apprentice; old hand gathering remains possible. Persisted r
 At most 64 child simulations are admitted per entrance host; no capacity/performance claim is made.
 Emulated touch proves functional controls only. No physical-device performance qualification is claimed.
 
-Next recommended task after this release: build authoritative durable combat wear and broken-item stat
+The next task proposed in October was to build authoritative durable combat wear and broken-item stat
 reconciliation before enabling repair; continue Greenvale systems hardening rather than opening another continent.
 
 Greenvale systems implementation: **cb98b4b4b28fea4318e47897ac63d2bef0516daa**.
 Public-qualified UI correction: **a416fc9855a2523f9af7037b8eab9cfb32133280**.
 Both are on pushed main. Release evidence: [qualification record](gameplay/evidence/greenvale-systems/README.md).
+
+## Current Work — The Bell Roads, 2026-12-24
+
+Verified by Codex against the previously published 2c47b27 and isolated PostgreSQL 17.
+This entry supersedes earlier Greenvale-only scope and placeholder descriptions.
+
+- [x] Five lands, 24 regions and the Greenvale enclave. There are 86 playable quests
+      (35 chapters, 51 optional) and one non-playable placeholder. Twenty-three onward chapters,
+      23 local jobs and 23 daily hunts use 23 shared guardians, 92 extra habitat spawns,
+      46 new resource nodes, 23 merchants and 69 regional weapon recipes.
+- [x] PostgreSQL objective fixtures exercised all 69 additions and duplicate completion protection.
+      The quest graph and every region pair were checked separately from combat.
+      The route audit covered 348 interactions and 114 directed passages. All 247 road strips
+      passed clearance after redirecting 54 obstructed centre lines around existing colliders.
+      The story curve from level four reaches 50. This is not a manual play-through of every fight.
+- [x] A baseline save upgrade restored 26 zones and 26 saved player states with repeated restores,
+      252 NPCs, 218 enemies and 51 resources. No duplicate or missing spawns were observed.
+      The separate backup test restored a new disposable database from a populated dump, checked
+      ledger and equipment consistency, revoked old sessions and refused an occupied target.
+- [x] Four playable classes, 13 passive paths at level 10, server resource pools and ranged/party
+      healing controls. Two-browser class test used disposable level-ten fixtures. The Healer
+      choice survived login, Mend restored 59 and the touch Ranger landed both shots. A single
+      seeded simulation beat 23 guardians with each of Ranger and Cleric, plus the final fight at 50. Ranger cleared the last fight quickly. Tune challenge after broader playtesting.
+- [x] Wear, broken-item stats, paid repairs, three-job queue, item flags and private offers.
+      Condition and marketplace tests exercise transaction retries, races and access control.
+      Two real isolated accounts traded the same sword from desktop to 390×844 touch, verified
+      after a fresh login. Social browser checks passed 10/10 including block and unblock,
+      invitation, party, private and guild messages and recovery after reconnect.
+- [x] An isolated browser opened the World event panel and all 86 map entries, accepted the
+      opening quest, abandoned and reacquired it, and rotated the view. Checked title/character
+      flow and village rendering at desktop and touch widths. Visuals include original title
+      artwork, articulated classes and creatures, houses, paths, stonework, trees, street lights
+      and a working day/night lighting cycle. Weather is cosmetic. Ringing guardians pay +50%
+      combat XP for a rotating 20-minute window, covered by death-time and replay tests.
+- [ ] Real device, sustained load and late campaign balance qualification remain open. See Known
+      Issues and Next Recommended Task. No public production launch or off-site backups are claimed.
+
+### 2026-12-24 verification totals
+
+- Production-mode `pnpm verify` passed. The final frontend additions were rechecked with formatting,
+  lint, typechecks, unit tests, content validation, production builds and the debug-hook guard.
+  Final count across suites is **253 unit and 191 integration tests** (444 total).
+- `pnpm assets:check` and `pnpm exec tsx scripts/backup-restore-test.ts` passed.
+  The earlier social invalidation timeout was resolved by isolating listener fault injection and
+  waiting for admission and both signals. A development Vite cache refresh was isolated from the
+  test runner. The journal test selects Active explicitly after viewing Map.
+- The published predecessor had 25 saved zones at the supported catalogue revision. This release
+  continues to use the standard development-only deployment, password guard and local backup step.

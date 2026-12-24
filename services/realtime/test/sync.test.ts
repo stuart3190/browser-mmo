@@ -146,6 +146,57 @@ async function containerId(accountId: string, characterId: string, kind: string)
   return inv.containers.find((c) => c.container.kind === kind)!.container.id;
 }
 
+// Check the live feed before tests below deliberately terminate its database
+// connection. Wait for admission and acknowledge BOTH clients per operation
+// so an old hint cannot satisfy a later assertion.
+it('pushes social invalidations to participants only, without exposing their messages', async () => {
+  const sockets: TestClient[] = [];
+  async function enter(prefix: string) {
+    const { accountId, token } = await newAccount();
+    const hero = await createCharacter(ctx, {
+      accountId,
+      name: name(prefix),
+      classId: 'class.warrior',
+    });
+    const client = await join(token, hero.id);
+    sockets.push(client);
+    await client.waitFor('character.progress');
+    return { accountId, characterId: hero.id, name: hero.name, client };
+  }
+  try {
+    const a = await enter('Sender');
+    const b = await enter('Receiver');
+    const other = await enter('Other');
+    async function observe(command: () => Promise<void>) {
+      const marks = [a, b].map((p) => p.client.mark());
+      await command();
+      for (const [idx, participant] of [a, b].entries()) {
+        const hint = await participant.client.waitFor(
+          'social.changed',
+          (m) => !m.d.resync,
+          marks[idx],
+          8000,
+        );
+        expect(hint.d).toEqual({});
+      }
+    }
+    await observe(() => domain.socialCommand(ctx, a, { kind: 'request', name: b.name }));
+    const { contacts } = await domain.socialView(ctx, b);
+    const friendshipId = contacts[0]!.id;
+    await observe(() => domain.socialCommand(ctx, b, { kind: 'accept', friendshipId }));
+    await observe(() =>
+      domain.socialCommand(ctx, a, { kind: 'whisper', friendshipId, body: 'Between us' }),
+    );
+    expect((await domain.socialView(ctx, b, friendshipId)).messages.at(-1)?.body).toBe(
+      'Between us',
+    );
+    expect(other.client.messages.some((m) => m.t === 'social.changed' && !m.d.resync)).toBe(false);
+    expect(JSON.stringify(other.client.messages)).not.toContain('Between us');
+  } finally {
+    for (const c of sockets) c.ws.close();
+  }
+}, 30_000);
+
 describe('server-side item changes are pushed to connected clients', () => {
   it('pushes items created by another write path (admin grant) without any client action', async () => {
     const acc = await newAccount();
@@ -287,6 +338,7 @@ describe('server-side item changes are pushed to connected clients', () => {
       .from(schema.itemInstances)
       .where(eq(schema.itemInstances.id, sword.instance.id));
     expect(row).toMatchObject({ locationKind: 'container', version: sword.instance.version });
+    c.ws.close();
   });
 
   it('removes items that leave the view (marketplace escrow) and pushes wallet changes', async () => {
@@ -398,6 +450,7 @@ describe('server-side item changes are pushed to connected clients', () => {
       8000,
     );
     expect(snap).toBeDefined();
+    await c.waitFor('social.changed', (m) => m.d.resync === true, m0, 8000);
     c.ws.close();
   });
 });

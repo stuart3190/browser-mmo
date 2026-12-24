@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { GameData, getGameData, rawGameData, seededRng } from './index';
+import {
+  GameData,
+  getGameData,
+  rawGameData,
+  seededRng,
+  pathBonus,
+  computeCharacterStats,
+} from './index';
 import {
   abilityAvailability,
   classAbilities,
   cooldownRemainingMs,
   newlyUnlockedAbilities,
   resolveAbility,
+  resourcePoints,
   startCooldown,
 } from './rules/abilities';
 import type { Rng } from './rules/random';
@@ -23,7 +31,27 @@ const fixed = (values: number[]): Rng => {
 const wolf = { level: 2, armor: 10 };
 
 describe('class abilities', () => {
-  it('Warrior and Mage are playable with distinct bars; other classes are not playable', () => {
+  it('gives all thirteen paths one growing passive without touching base or gear stats', () => {
+    expect(gd.specialisations.size).toBe(13);
+    for (const spec of gd.specialisations.values()) {
+      const cls = gd.characterClass(spec.classId);
+      expect(pathBonus(cls, spec.unlockLevel - 1, spec)).toBeUndefined();
+      const wrong = [...gd.classes.values()].find((c) => c.id !== cls.id)!;
+      expect(pathBonus(wrong, 60, spec)).toBeUndefined();
+      const opening = pathBonus(cls, spec.unlockLevel, spec)!;
+      expect(Object.keys(opening).length).toBeGreaterThan(0);
+      const later = pathBonus(cls, spec.unlockLevel + 10, spec)!;
+      for (const k of Object.keys(opening) as (keyof typeof opening)[])
+        expect(later[k]).toBe(opening[k]! * 2);
+      const base = computeCharacterStats(cls, spec.unlockLevel, [{ strength: 2 }]);
+      const trained = computeCharacterStats(cls, spec.unlockLevel, [{ strength: 2 }], spec);
+      expect(trained.base).toEqual(base.base);
+      expect(trained.fromEquipment).toEqual(base.fromEquipment);
+      expect(trained.fromSpecialisation).toEqual(opening);
+      expect(trained.specialisationId).toBe(spec.id);
+    }
+  });
+  it('all four classes have distinct playable bars', () => {
     expect(classAbilities(gd, W).map((a) => a.id)).toEqual([
       'ability.common.attack',
       'ability.warrior.heavy_strike',
@@ -34,7 +62,22 @@ describe('class abilities', () => {
       'ability.mage.firebolt',
       'ability.mage.flame_burst',
     ]);
-    expect([...gd.classes.values()].filter((c) => c.playable).map((c) => c.id)).toEqual([W, M]);
+    expect([...gd.classes.values()].filter((c) => c.playable).map((c) => c.id)).toEqual([
+      W,
+      M,
+      'class.ranger',
+      'class.cleric',
+    ]);
+    expect(classAbilities(gd, 'class.ranger').map((a) => a.id)).toEqual([
+      'ability.ranger.quick_shot',
+      'ability.ranger.aimed_shot',
+      'ability.ranger.piercing_shot',
+    ]);
+    expect(classAbilities(gd, 'class.cleric').map((a) => a.id)).toEqual([
+      'ability.common.attack',
+      'ability.cleric.smite',
+      'ability.cleric.mend',
+    ]);
   });
 
   it('enforces class ownership, level unlocks and placeholders', () => {
@@ -74,6 +117,13 @@ describe('class abilities', () => {
 });
 
 describe('cooldowns (server clock)', () => {
+  it('regenerates whole resource points at the deadline without rounding up early', () => {
+    expect(resourcePoints(100, 20500, 500)).toBe(0);
+    expect(resourcePoints(100, 20500, 699)).toBe(0);
+    expect(resourcePoints(100, 20500, 700)).toBe(1);
+    expect(resourcePoints(100, 20500, 20750)).toBe(100);
+    expect(resourcePoints(50, 20500, 100)).toBe(0);
+  });
   it('ability cooldown and the global cooldown both gate use', () => {
     const hs = gd.abilities.get('ability.warrior.heavy_strike')!;
     const cd = startCooldown(rules, hs, 10_000);
@@ -183,5 +233,16 @@ describe('content validation', () => {
     const fb = bad2.abilities.find((a) => a.id === 'ability.mage.firebolt')!;
     fb.castTimeMs = 1500;
     expect(() => GameData.load(bad2)).toThrow(/cast times/);
+    const mixed = structuredClone(rawGameData);
+    mixed.abilities.find((a) => a.id === 'ability.cleric.mend')!.damage = {
+      school: 'magic',
+      base: { min: 1, max: 2 },
+      weaponMultiplier: 0,
+      scaling: {},
+    };
+    expect(() => GameData.load(mixed)).toThrow(/exactly one/);
+    const hostile = structuredClone(rawGameData);
+    hostile.abilities.find((a) => a.id === 'ability.cleric.mend')!.targeting = 'enemy';
+    expect(() => GameData.load(hostile)).toThrow(/invalid target/);
   });
 });

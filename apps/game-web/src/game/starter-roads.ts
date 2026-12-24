@@ -1,5 +1,8 @@
 /** Visual paths and minimap routes over Greenvale's existing authoritative terrain. */
 export const starterRoads: readonly (readonly [number, number, number, number, number])[] = [
+  [-20.8, 14, -20.8, 0, 2.1],
+  [20.2, 15.2, 20.2, 0, 2.1],
+  [-20.6, -16, -20.6, 0, 2.1],
   [8, 110, 24, 110, 2.4],
   [24, 110, 33, 118, 2.4],
   [0, 12, 8, 12, 2.4],

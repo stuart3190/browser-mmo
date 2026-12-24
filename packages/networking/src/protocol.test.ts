@@ -98,3 +98,12 @@ describe('SequenceGuard', () => {
     expect(g.accept(10)).toBe(true);
   });
 });
+
+it('accepts trimmed single-line party chat but rejects controls, empty and excessive text', () => {
+  const parse = (text: string) =>
+    parseClientMessage(
+      JSON.stringify({ v: 1, t: 'chat.send', seq: 4, d: { channel: 'party', text } }),
+    );
+  expect(parse('  On my way  ')).toMatchObject({ ok: true, message: { d: { text: 'On my way' } } });
+  for (const text of [' ', 'a\nb', 'a\u202eb', 'x'.repeat(501)]) expect(parse(text).ok).toBe(false);
+});
